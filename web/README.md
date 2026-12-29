@@ -54,8 +54,10 @@ npx cap add android
 
 After changing anything under `src/`, run `npm run cap:sync` and build the APK
 in Android Studio (`npm run cap:open`) or with `./gradlew assembleDebug` from
-`android/`. A local APK build needs JDK 17+ and the Android SDK; neither is
-required for the web panel itself. The `android/` project is generated and
+`android/`. A local APK build needs JDK 21 (Capacitor 8 compiles with source
+release 21) and Android SDK platform 36; neither is required for the web panel
+itself. `variables.gradle` pins build-tools 37.0.0 because AGP's default 35.0.0
+is not installed alongside platform 36 on every machine. The `android/` project is generated and
 checked in, so the app can be built without re-running `cap add`.
 
 > **If a section goes blank while developing**, restart the dev server before

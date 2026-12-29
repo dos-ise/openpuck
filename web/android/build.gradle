@@ -24,6 +24,13 @@ allprojects {
     }
 }
 
+// Plugin modules (capacitor-android etc.) resolve build-tools themselves
+subprojects {
+    plugins.withId('com.android.library') {
+        android.buildToolsVersion = rootProject.ext.buildToolsVersion
+    }
+}
+
 task clean(type: Delete) {
     delete rootProject.buildDir
 }
