@@ -35,7 +35,12 @@
 	minSize={{ width: 380, height: 220 }}
 >
 	<Portal>
-		<FloatingPanel.Positioner class="z-40 max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0! max-lg:left-0!">
+		<!-- The positioner stays fixed over the content even when the panel is
+		     closed; hiding only the content leaves an invisible touch shield. -->
+		<FloatingPanel.Positioner
+			hidden={!state.open}
+			class="z-40 max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0! max-lg:left-0!"
+		>
 			<FloatingPanel.Content
 				class="bg-app-card border-app-line rounded-container flex flex-col overflow-hidden border shadow-2xl max-lg:h-[55dvh]! max-lg:w-full! max-lg:rounded-b-none max-lg:pb-[env(safe-area-inset-bottom)]"
 			>
