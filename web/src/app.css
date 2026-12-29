@@ -38,3 +38,17 @@
 @utility autofill-* {
 	grid-template-columns: repeat(auto-fill, minmax(--value([*]), 1fr));
 }
+
+/* Android's Material minimum touch target is 48dp; Skeleton's buttons and
+   fields default to a desktop-sized box that is easy to miss with a thumb. */
+@media (pointer: coarse) {
+	.btn {
+		min-height: 3rem;
+		min-width: 3rem;
+	}
+
+	.input,
+	.select {
+		min-height: 2.75rem;
+	}
+}

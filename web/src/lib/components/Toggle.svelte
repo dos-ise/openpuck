@@ -23,16 +23,16 @@
 	{checked}
 	{disabled}
 	onCheckedChange={(e) => onChange(e.checked)}
-	class="flex items-center gap-2.5 {disabled ? 'opacity-50' : 'cursor-pointer'}"
+	class="flex min-h-11 items-center gap-2.5 {disabled ? 'opacity-50' : 'cursor-pointer'}"
 >
 	<Switch.Control
 		class="border-app-line bg-app-well data-[state=checked]:bg-success-500 data-[state=checked]:border-success-500
-			focus-within:ring-primary-500 inline-flex h-5 w-9 shrink-0 items-center rounded-full border p-0.5
-			transition-colors focus-within:ring-2"
+			focus-within:ring-primary-500 inline-flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5
+			transition-colors focus-within:ring-2 sm:h-5 sm:w-9"
 	>
 		<Switch.Thumb
-			class="bg-app-muted data-[state=checked]:bg-success-contrast-500 size-3.5 rounded-full transition-transform
-				data-[state=checked]:translate-x-4"
+			class="bg-app-muted data-[state=checked]:bg-success-contrast-500 size-4 rounded-full transition-transform
+				data-[state=checked]:translate-x-5 sm:size-3.5 sm:data-[state=checked]:translate-x-4"
 		/>
 	</Switch.Control>
 	<Switch.Label class="text-sm">{label}</Switch.Label>

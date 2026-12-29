@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AppBar from '$lib/components/AppBar.svelte';
 	import Rail from '$lib/components/Rail.svelte';
+	import BottomNav from '$lib/components/BottomNav.svelte';
 	import MonitorSidebar from '$lib/components/MonitorSidebar.svelte';
 	import LogPanel from '$lib/panels/LogPanel.svelte';
 	import CapturePanel from '$lib/panels/CapturePanel.svelte';
@@ -72,7 +73,7 @@
 	});
 </script>
 
-<div class="bg-app-bg text-app-strong flex h-screen flex-col overflow-hidden">
+<div class="bg-app-bg text-app-strong flex h-dvh flex-col overflow-hidden">
 	<AppBar />
 
 	{#if !supported}
@@ -90,7 +91,7 @@
 			<!-- The rail stays available with no puck attached: the sniffer is a
 			     separate board and must be reachable on its own. -->
 			<Rail />
-			<main class="min-w-0 flex-1 overflow-y-auto p-3 sm:p-4">
+			<main class="min-w-0 flex-1 overflow-y-auto p-3 pb-6 sm:p-4">
 				<div class="mx-auto max-w-[1600px]">
 					{#if device.connected || !NEEDS_PUCK.has(ui.section)}
 						<!--
@@ -188,6 +189,7 @@
 		</div>
 	{/if}
 
+	<BottomNav />
 	<LogPanel />
 	<CapturePanel />
 	<TrailPanel />

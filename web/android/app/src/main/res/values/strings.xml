@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">OpenPuck</string>
+    <string name="title_activity_main">OpenPuck</string>
+    <string name="package_name">io.github.safijari.openpuck</string>
+    <string name="custom_url_scheme">io.github.safijari.openpuck</string>
+</resources>

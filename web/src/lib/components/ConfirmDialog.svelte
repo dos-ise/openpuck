@@ -55,8 +55,10 @@
 >
 	<Portal>
 		<Dialog.Backdrop class="fixed inset-0 z-100 bg-black/70" />
-		<Dialog.Positioner class="fixed inset-0 z-100 flex items-center justify-center p-4">
-			<Dialog.Content class="bg-app-card border-app-line rounded-container w-[min(520px,94vw)] border p-5 shadow-2xl">
+		<Dialog.Positioner class="fixed inset-0 z-100 flex items-end justify-center p-3 sm:items-center sm:p-4">
+			<Dialog.Content
+				class="bg-app-card border-app-line rounded-container max-h-[88dvh] w-[min(520px,94vw)] overflow-y-auto border p-5 shadow-2xl max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+			>
 				{#if spec}
 					<Dialog.Title
 						class="mb-2 flex items-center gap-2 text-base font-semibold {spec.danger ? 'text-error-700-300' : ''}"

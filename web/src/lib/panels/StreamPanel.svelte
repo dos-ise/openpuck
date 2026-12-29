@@ -30,13 +30,13 @@
 	minSize={{ width: 380, height: 220 }}
 >
 	<Portal>
-		<FloatingPanel.Positioner class="z-40">
+		<FloatingPanel.Positioner class="z-40 max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0! max-lg:left-0!">
 			<FloatingPanel.Content
-				class="bg-app-card border-app-line rounded-container flex flex-col overflow-hidden border shadow-2xl"
+				class="bg-app-card border-app-line rounded-container flex flex-col overflow-hidden border shadow-2xl max-lg:h-[55dvh]! max-lg:w-full! max-lg:rounded-b-none max-lg:pb-[env(safe-area-inset-bottom)]"
 			>
 				<FloatingPanel.DragTrigger>
 					<FloatingPanel.Header
-						class="bg-app-well border-app-line flex cursor-move items-center gap-2 border-b px-3 py-1.5"
+						class="bg-app-well border-app-line flex cursor-move items-center gap-2 border-b px-3 py-1.5 max-lg:py-3"
 					>
 						<FloatingPanel.Title class="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
 							<GripVerticalIcon size={13} class="text-app-faint" />
@@ -46,26 +46,29 @@
 						<FloatingPanel.Control class="ml-auto flex items-center gap-1">
 							<FloatingPanel.StageTrigger
 								stage="minimized"
-								class="text-app-muted hover:text-app-strong px-1"
+								class="text-app-muted hover:text-app-strong px-1 max-lg:hidden"
 								aria-label="Minimize"
 							>
 								<MinusIcon size={14} />
 							</FloatingPanel.StageTrigger>
 							<FloatingPanel.StageTrigger
 								stage="maximized"
-								class="text-app-muted hover:text-app-strong px-1"
+								class="text-app-muted hover:text-app-strong px-1 max-lg:hidden"
 								aria-label="Maximize"
 							>
 								<MaximizeIcon size={14} />
 							</FloatingPanel.StageTrigger>
 							<FloatingPanel.StageTrigger
 								stage="default"
-								class="text-app-muted hover:text-app-strong px-1"
+								class="text-app-muted hover:text-app-strong px-1 max-lg:hidden"
 								aria-label="Restore"
 							>
 								<MinimizeIcon size={14} />
 							</FloatingPanel.StageTrigger>
-							<FloatingPanel.CloseTrigger class="text-app-muted hover:text-error-700-300 px-1" aria-label="Close">
+							<FloatingPanel.CloseTrigger
+								class="text-app-muted hover:text-error-700-300 px-1 max-lg:p-2"
+								aria-label="Close"
+							>
 								<XIcon size={14} />
 							</FloatingPanel.CloseTrigger>
 						</FloatingPanel.Control>
@@ -82,7 +85,7 @@
 
 				<FloatingPanel.ResizeTrigger
 					axis="se"
-					class="text-app-faint hover:text-app-muted absolute right-0 bottom-0 cursor-se-resize p-1"
+					class="text-app-faint hover:text-app-muted absolute right-0 bottom-0 cursor-se-resize p-1 max-lg:hidden"
 					aria-label="Resize"><GripIcon size={12} /></FloatingPanel.ResizeTrigger
 				>
 			</FloatingPanel.Content>

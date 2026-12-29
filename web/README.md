@@ -25,18 +25,38 @@ No hardware? `?fixture=true` renders the whole panel against a recorded status
 blob, and `?fixture=dongle` renders the ReversePuck layout. Both label
 themselves "demo data" so recorded values are never mistaken for a real puck.
 
-| Command          | What it does                                 |
-| ---------------- | -------------------------------------------- |
-| `npm run dev`    | Dev server with hot reload                   |
-| `npm run build`  | Regenerate `../docs/`                        |
-| `npm test`       | Run the protocol decoder tests               |
-| `npm run check`  | Type-check (`svelte-check`)                  |
-| `npm run format` | Format everything (prettier)                 |
-| `npm run theme`  | Regenerate the colour theme from its palette |
+| Command                | What it does                                        |
+| ---------------------- | --------------------------------------------------- |
+| `npm run dev`          | Dev server with hot reload                          |
+| `npm run build`        | Regenerate `../docs/`                               |
+| `npm test`             | Run the protocol decoder tests                      |
+| `npm run check`        | Type-check (`svelte-check`)                         |
+| `npm run format`       | Format everything (prettier)                        |
+| `npm run theme`        | Regenerate the colour theme from its palette        |
+| `npm run build:native` | Build into `dist/` for the Capacitor shell (no PWA) |
+| `npm run cap:sync`     | Build native bundle and sync it into `android/`     |
+| `npm run cap:open`     | Open `android/` in Android Studio                   |
 
 Before pushing: `npm test && npm run check && npm run format:check`, then
 `npm run build` and commit the regenerated `docs/` in the same commit. CI checks
 all of that, including that `docs/` matches the sources.
+
+### Android app (Capacitor)
+
+The Android app wraps this panel in a Capacitor WebView so it works offline and
+can replace the browser-only WebUSB/Web Bluetooth APIs with native bridges (see
+`src/lib/native/`). The first time you need the platform:
+
+```sh
+npm run build:native
+npx cap add android
+```
+
+After changing anything under `src/`, run `npm run cap:sync` and build the APK
+in Android Studio (`npm run cap:open`) or with `./gradlew assembleDebug` from
+`android/`. A local APK build needs JDK 17+ and the Android SDK; neither is
+required for the web panel itself. The `android/` project is generated and
+checked in, so the app can be built without re-running `cap add`.
 
 > **If a section goes blank while developing**, restart the dev server before
 > suspecting your code. A stale hot-reload state can blank a section with no

@@ -271,7 +271,7 @@
 					</button>
 				</div>
 
-				<div class="mt-3 overflow-x-auto">
+				<div class="mt-3 hidden overflow-x-auto lg:block">
 					<table class="w-full text-xs">
 						<thead>
 							<tr class="text-app-muted border-app-line border-b text-left">
@@ -338,6 +338,77 @@
 					</table>
 				</div>
 
+				<div class="mt-3 space-y-2 lg:hidden">
+					{#each rfStatus.channels as c (c.channel)}
+						<div class="bg-app-well border-app-line rounded-base border p-3 text-xs">
+							<div class="flex flex-wrap items-center gap-1.5">
+								<span class="text-sm font-semibold">Ch {c.channel}</span>
+								<span class="text-app-muted tabular-nums">{2400 + c.channel} MHz</span>
+								{#if c.channel === rfStatus.current}
+									<span class="bg-success-100-900 text-success-700-300 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+										>active</span
+									>
+								{/if}
+								{#if c.channel === (rf.hopTarget || rfStatus.target)}
+									<span class="bg-primary-500/15 text-primary-700-300 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+										>target</span
+									>
+								{/if}
+							</div>
+							<p class="text-app-muted mt-1">{RF_DESIG[c.designation] ?? `state ${c.designation}`}</p>
+							<dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Worst</dt>
+									<dd class="tabular-nums">{c.trials ? `${c.worstPct}%` : '—'}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Mean</dt>
+									<dd class="tabular-nums">{c.trials ? `${c.meanPct}%` : '—'}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Confidence</dt>
+									<dd class="tabular-nums">{c.trials ? c.confidence : '—'}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Trials</dt>
+									<dd class="tabular-nums">{c.trials}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Penalty</dt>
+									<dd class="tabular-nums">{c.trials ? c.penalty : '—'}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Ambient</dt>
+									<dd class="tabular-nums">{c.ambientRssi ? `-${c.ambientRssi} dBm` : '—'}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Recent</dt>
+									<dd class="tabular-nums">{c.recentOrder || '—'}</dd>
+								</div>
+							</dl>
+							<div class="mt-3 flex gap-2">
+								<button
+									type="button"
+									class="btn preset-tonal-surface btn-sm flex-1 px-2 text-[11px]"
+									disabled={rf.hopDisabledFor(c.channel)}
+									onclick={() => void rf.hop(c.channel)}
+								>
+									{c.channel === rfStatus.current ? 'Active' : 'Hop'}
+								</button>
+								<button
+									type="button"
+									class="btn preset-tonal-surface btn-sm flex-1 px-2 text-[11px]"
+									disabled={rf.startupDisabledFor(c.channel)}
+									title="Use this channel on the next boot. This does not mark the channel good."
+									onclick={() => void rf.startup(c.channel)}
+								>
+									{c.channel === rfStatus.startup ? 'Startup ✓' : 'Startup'}
+								</button>
+							</div>
+						</div>
+					{/each}
+				</div>
+
 				<!-- Ambient peaks per channel; the legacy bar scale maps -35..-93 dBm
 				     onto 6..58 px. -->
 				<div class="border-app-line bg-app-well mt-3 flex items-end gap-1 rounded-base border p-2" style="height: 92px">
@@ -396,7 +467,7 @@
 			{#if !diag.hangLog.length}
 				<p class="text-app-muted text-sm">No resets logged yet.</p>
 			{:else}
-				<div class="overflow-x-auto">
+				<div class="hidden overflow-x-auto sm:block">
 					<table class="w-full text-left font-mono text-xs">
 						<thead class="text-app-faint border-app-line border-b">
 							<tr>
@@ -422,6 +493,22 @@
 						</tbody>
 					</table>
 				</div>
+				<ul class="space-y-2 sm:hidden">
+					{#each diag.hangLog as r, i (i)}
+						<li class="bg-app-well border-app-line rounded-base border p-2.5 font-mono text-xs">
+							<div class="flex items-center justify-between gap-2">
+								<span class="font-semibold">{r.reason}</span>
+								<span class="text-app-muted">{r.time}</span>
+							</div>
+							<div class="text-app-muted mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5">
+								<span>Uptime: {r.uptime != null ? fmtDuration(r.uptime) : '—'}</span>
+								<span>Stage: {r.stage || '—'}</span>
+								<span>PC: {r.pc || '—'}</span>
+								<span>usbd: {r.usbd ?? '—'}</span>
+							</div>
+						</li>
+					{/each}
+				</ul>
 			{/if}
 		</Panel>
 

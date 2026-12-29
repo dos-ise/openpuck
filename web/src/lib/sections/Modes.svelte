@@ -137,7 +137,7 @@
 			</InfoPopover>
 		{/snippet}
 
-		<table class="w-full text-sm">
+		<table class="hidden w-full text-sm sm:table">
 			<thead>
 				<tr class="text-app-muted border-app-line border-b text-left text-[11px] uppercase">
 					<th class="w-40 pb-1.5 font-medium">Chord</th>
@@ -192,6 +192,50 @@
 				{/each}
 			</tbody>
 		</table>
+
+		<div class="space-y-3 sm:hidden">
+			<div class="bg-app-well border-app-line rounded-base border p-3">
+				<p class="font-mono text-xs">back4 + A</p>
+				<p class="text-app-muted mt-1 text-sm">
+					Steam (puck) <span class="text-[11px]">— always, not configurable</span>
+				</p>
+			</div>
+			{#each ['B', 'X', 'Y'] as b, i (b)}
+				<label class="block">
+					<span class="font-mono text-xs">back4 + {b}</span>
+					<select
+						class="select mt-1 w-full text-sm"
+						value={status?.chords.face[i]}
+						disabled={!status}
+						onchange={(e) => device.setField(FIELD.chordFace[i], +e.currentTarget.value)}
+					>
+						{#each FACE_OPTIONS as o (o.id)}
+							<option value={o.id}>{o.name}</option>
+						{/each}
+					</select>
+				</label>
+			{/each}
+			{#each ['Left', 'Up', 'Right', 'Down'] as d, i (d)}
+				<label class="block" class:opacity-50={!status?.caps.dpadChords}>
+					<span class="font-mono text-xs">
+						back4 + {d}
+						{#if status && !status.caps.dpadChords}
+							<span class="text-warning-700-300 ml-1 text-[10px]">fw ≥ v18</span>
+						{/if}
+					</span>
+					<select
+						class="select mt-1 w-full text-sm"
+						value={status?.chords.dpad[i]}
+						disabled={!status?.caps.dpadChords}
+						onchange={(e) => device.setField(FIELD.chordDpad[i], +e.currentTarget.value)}
+					>
+						{#each DPAD_OPTIONS as o (o.id)}
+							<option value={o.id}>{o.name}</option>
+						{/each}
+					</select>
+				</label>
+			{/each}
+		</div>
 	</Panel>
 </div>
 
