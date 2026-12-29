@@ -73,6 +73,19 @@ on: `transferIn` returns a `DataView` whose buffer is exactly the received
 bytes, and `disconnect` events carry the same device object the transport
 holds.
 
+**Bluetooth bridge (Phase 3).** `BleBridgePlugin.java` wraps Android's BLE
+stack behind the same Web Bluetooth surface as `UsbBridgePlugin`, and
+`src/lib/native/bluetooth.ts` installs the `navigator.bluetooth` shim.
+Android prompts for Bluetooth scan/connect permission on first use (API 31+;
+older versions get install-time permissions). The native side owns scanning,
+the GATT connection and characteristic I/O — GATT operations are serialised
+and time out after 3 s. The puck's BLE console must be enabled once over USB
+(field 105 on the Overview tab) before it advertises the
+`b6f40001-…` service. Multiple pucks produce a native device picker.
+Notifications arrive as exact-size `DataView`s and a dropped link fires
+`gattserverdisconnected` on the same device wrapper so the transport's
+reconnect loop reuses it.
+
 > **If a section goes blank while developing**, restart the dev server before
 > suspecting your code. A stale hot-reload state can blank a section with no
 > error, and it is very convincing.
@@ -284,8 +297,8 @@ common path, or `LAZY` if it is large and rarely opened.
 
 ## Testing
 
-`npm test` runs Vitest over the protocol layer and the native USB shim — 183
-tests, no browser and no hardware. Everything touching real bytes should have one: a firmware bug found
+`npm test` runs Vitest over the protocol layer and the native USB/BLE shims —
+192 tests, no browser and no hardware. Everything touching real bytes should have one: a firmware bug found
 by a test is far cheaper than one found by a bricked puck.
 
 The layers above are not unit-tested. They need a real device, and

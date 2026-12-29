@@ -4,3 +4,8 @@ node_modules
 src/openpuck-theme.css
 # Copied by `cap sync`
 android/app/src/main/assets
+# Gradle output
+android/.gradle
+android/build
+android/app/build
+android/capacitor-cordova-android-plugins

@@ -55,6 +55,12 @@
          browser permission prompt for that, so the user grants access once
          when the device is first opened. -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+
+    <!-- BLE bridge. SCAN/CONNECT are runtime permissions on API 31+; the
+         legacy pair covers older devices and is install-time only. -->
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
 </manifest>
