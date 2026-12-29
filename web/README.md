@@ -60,6 +60,19 @@ itself. `variables.gradle` pins build-tools 37.0.0 because AGP's default 35.0.0
 is not installed alongside platform 36 on every machine. The `android/` project is generated and
 checked in, so the app can be built without re-running `cap add`.
 
+**USB bridge (Phase 2).** The WebView has no WebUSB, so
+`android/app/src/main/java/io/github/safijari/openpuck/UsbBridgePlugin.java`
+exposes Android's `UsbManager` as a Capacitor plugin and
+`src/lib/native/usb.ts` installs a `navigator.usb` shim in front of it (the
+panel's `transport.ts` and sniffer are unchanged). Connecting pops Android's
+USB permission prompt the first time per attachment; `res/xml/device_filter.xml`
+lets a plugged-in puck launch the app. The plugin forces the kernel driver off
+the vendor interface (`claimInterface(iface, true)`) so CDC/HID drivers cannot
+hold it. Anything the shim exposes must keep the shapes `transport.ts` relies
+on: `transferIn` returns a `DataView` whose buffer is exactly the received
+bytes, and `disconnect` events carry the same device object the transport
+holds.
+
 > **If a section goes blank while developing**, restart the dev server before
 > suspecting your code. A stale hot-reload state can blank a section with no
 > error, and it is very convincing.
@@ -271,8 +284,8 @@ common path, or `LAZY` if it is large and rarely opened.
 
 ## Testing
 
-`npm test` runs Vitest over the protocol layer — 116 tests, no browser and no
-hardware. Everything touching real bytes should have one: a firmware bug found
+`npm test` runs Vitest over the protocol layer and the native USB shim — 183
+tests, no browser and no hardware. Everything touching real bytes should have one: a firmware bug found
 by a test is far cheaper than one found by a bricked puck.
 
 The layers above are not unit-tested. They need a real device, and
