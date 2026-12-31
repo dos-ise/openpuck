@@ -232,6 +232,7 @@ describe('installNativeBridges', () => {
 		} finally {
 			delete (navigator as unknown as { usb?: unknown }).usb;
 			delete (navigator as unknown as { bluetooth?: unknown }).bluetooth;
+			delete (navigator as unknown as { hid?: unknown }).hid;
 		}
 	});
 });

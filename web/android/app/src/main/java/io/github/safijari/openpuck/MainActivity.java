@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(UsbBridgePlugin.class);
         registerPlugin(BleBridgePlugin.class);
+        registerPlugin(HidBridgePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

@@ -236,6 +236,8 @@ describe('installNativeBridges', () => {
 			expect(plugin.getDevices).toHaveBeenCalled();
 		} finally {
 			delete (navigator as unknown as { usb?: NativeUsbShim }).usb;
+			delete (navigator as unknown as { bluetooth?: unknown }).bluetooth;
+			delete (navigator as unknown as { hid?: unknown }).hid;
 		}
 	});
 });

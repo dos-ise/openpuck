@@ -86,6 +86,20 @@ Notifications arrive as exact-size `DataView`s and a dropped link fires
 `gattserverdisconnected` on the same device wrapper so the transport's
 reconnect loop reuses it.
 
+**HID bridge (Phase 4).** `HidBridgePlugin.java` exposes the puck's USB HID
+interfaces as WebHID behind `src/lib/native/hid.ts` (`navigator.hid`), which is
+what the Pairing tab's bond/clone engine talks to. As in Chrome, one HID
+interface is one `HIDDevice` with a `deviceId` of `<usb-device>#<iface>`; the
+`collections` come from parsing each interface's HID report descriptor, which
+the plugin reads after claiming the interface (a class control transfer
+otherwise races the kernel HID driver). Feature reports are class control
+transfers: SET sends the 63-byte frame without a report-id prefix, GET returns
+the 64-byte transfer including the report id at index 0 — the shape `feQuery`
+expects. A stalled GET is a plain rejection (the engine keeps polling), while a
+detach rejects with "HID device disconnected" so the engine drops the device.
+The shim keeps its device wrappers across unplug so identity checks survive a
+re-plug.
+
 > **If a section goes blank while developing**, restart the dev server before
 > suspecting your code. A stale hot-reload state can blank a section with no
 > error, and it is very convincing.
@@ -297,8 +311,8 @@ common path, or `LAZY` if it is large and rarely opened.
 
 ## Testing
 
-`npm test` runs Vitest over the protocol layer and the native USB/BLE shims —
-192 tests, no browser and no hardware. Everything touching real bytes should have one: a firmware bug found
+`npm test` runs Vitest over the protocol layer and the native USB/BLE/HID shims —
+201 tests, no browser and no hardware. Everything touching real bytes should have one: a firmware bug found
 by a test is far cheaper than one found by a bricked puck.
 
 The layers above are not unit-tested. They need a real device, and
