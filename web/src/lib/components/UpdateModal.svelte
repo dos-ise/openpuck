@@ -1,8 +1,19 @@
 <script lang="ts">
 	import { Progress } from '@skeletonlabs/skeleton-svelte';
 	import { fwup } from '$lib/state/fwup.svelte';
+	import { backStack } from '$lib/state/back';
 
 	const m = $derived(fwup.modal);
+
+	$effect(() => {
+		if (!m.open) return;
+		return backStack.push(() => {
+			// While a flash is running the modal is the only surface reporting it,
+			// so back consumes the press without closing it.
+			if (m.done) fwup.close();
+			return true;
+		});
+	});
 </script>
 
 <!--

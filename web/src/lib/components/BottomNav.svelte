@@ -4,6 +4,7 @@
 	import { logs } from '$lib/state/log.svelte';
 	import { panels, type PanelId } from '$lib/state/panels.svelte';
 	import { theme } from '$lib/state/theme.svelte';
+	import { backStack } from '$lib/state/back';
 	import ConfirmDialog, { type ConfirmSpec } from '$lib/components/ConfirmDialog.svelte';
 	import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
@@ -17,6 +18,14 @@
 
 	let moreOpen = $state(false);
 	let confirming = $state<ConfirmSpec | null>(null);
+
+	$effect(() => {
+		if (!moreOpen) return;
+		return backStack.push(() => {
+			moreOpen = false;
+			return true;
+		});
+	});
 
 	const available = $derived(sectionsFor(device));
 	const primary = $derived(
@@ -55,7 +64,7 @@
 </script>
 
 <nav
-	class="border-app-line bg-app-chrome flex shrink-0 items-stretch border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
+	class="border-app-line bg-app-chrome flex shrink-0 items-stretch border-t pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] lg:hidden"
 	aria-label="Sections"
 >
 	{#each primary as s (s.id)}
@@ -90,7 +99,7 @@
 		<Dialog.Backdrop class="fixed inset-0 z-100 bg-black/60" />
 		<Dialog.Positioner class="fixed inset-0 z-100 flex items-end justify-center sm:items-center sm:p-4">
 			<Dialog.Content
-				class="bg-app-card border-app-line rounded-container max-h-[85dvh] w-full overflow-y-auto border p-4 shadow-2xl sm:w-[min(420px,94vw)] max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]"
+				class="bg-app-card border-app-line rounded-container max-h-[85dvh] w-full overflow-y-auto border p-4 shadow-2xl sm:w-[min(420px,94vw)] max-sm:pr-[max(1rem,env(safe-area-inset-right))] max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pl-[max(1rem,env(safe-area-inset-left))]"
 			>
 				<Dialog.Title class="text-app-muted mb-2 text-xs font-semibold tracking-[0.08em] uppercase">More</Dialog.Title>
 

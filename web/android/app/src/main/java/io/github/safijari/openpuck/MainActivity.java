@@ -9,6 +9,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(UsbBridgePlugin.class);
         registerPlugin(BleBridgePlugin.class);
         registerPlugin(HidBridgePlugin.class);
+        registerPlugin(BarsPlugin.class);
+        registerPlugin(FileSharePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

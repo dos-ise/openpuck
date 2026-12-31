@@ -15,6 +15,7 @@
 	import Toggle from '$lib/components/Toggle.svelte';
 	import ConfirmDialog, { type ConfirmSpec } from '$lib/components/ConfirmDialog.svelte';
 	import InfoPopover from '$lib/components/InfoPopover.svelte';
+	import { saveTextFile } from '$lib/native/files';
 
 	const status = $derived(device.status);
 	const hex = (v: number) => '0x' + v.toString(16).padStart(8, '0');
@@ -46,11 +47,7 @@
 	}
 
 	function downloadCsv() {
-		const a = document.createElement('a');
-		a.href = URL.createObjectURL(new Blob([diag.hangCsv], { type: 'text/csv' }));
-		a.download = 'openpuck-hang-log.csv';
-		a.click();
-		URL.revokeObjectURL(a.href);
+		void saveTextFile('openpuck-hang-log.csv', diag.hangCsv, 'text/csv');
 	}
 
 	// Least-ever free stack on the usbd task. Low means overflow risk; the old

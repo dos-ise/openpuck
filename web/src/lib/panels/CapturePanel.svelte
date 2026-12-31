@@ -5,14 +5,11 @@
 	import { device } from '$lib/state/device.svelte';
 	import { diag } from '$lib/state/diag.svelte';
 	import InfoPopover from '$lib/components/InfoPopover.svelte';
+	import { saveTextFile } from '$lib/native/files';
 	import StreamPanel from './StreamPanel.svelte';
 
 	function download() {
-		const a = document.createElement('a');
-		a.href = URL.createObjectURL(new Blob([diag.captureText], { type: 'text/plain' }));
-		a.download = 'puck-capture.txt';
-		a.click();
-		URL.revokeObjectURL(a.href);
+		void saveTextFile('puck-capture.txt', diag.captureText, 'text/plain');
 	}
 </script>
 

@@ -18,6 +18,10 @@
 	import { pair } from '$lib/state/pair.svelte';
 	import { rf } from '$lib/state/rf.svelte';
 	import { logs } from '$lib/state/log.svelte';
+	import { panels } from '$lib/state/panels.svelte';
+	import { backStack, handleBack } from '$lib/state/back';
+	import { App as CapacitorApp } from '@capacitor/app';
+	import { Capacitor } from '@capacitor/core';
 	import BluetoothIcon from '@lucide/svelte/icons/bluetooth';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 
@@ -66,10 +70,28 @@
 	}
 	ui.listenToHash();
 
+	if (Capacitor.isNativePlatform()) {
+		void CapacitorApp.addListener('backButton', () =>
+			handleBack({
+				section: () => ui.section,
+				goOverview: () => ui.go('overview'),
+				minimize: () => void CapacitorApp.minimizeApp(),
+			}),
+		);
+	}
+
 	// The Firmware section is not offered over Bluetooth; leave it if the
 	// panel moves onto Bluetooth while it is showing.
 	$effect(() => {
 		if (device.hideUsbOnly && ui.section === 'firmware') ui.go('overview');
+	});
+
+	$effect(() => {
+		if (!panels.anyOpen) return;
+		return backStack.push(() => {
+			panels.closeAll();
+			return true;
+		});
 	});
 </script>
 
@@ -91,7 +113,9 @@
 			<!-- The rail stays available with no puck attached: the sniffer is a
 			     separate board and must be reachable on its own. -->
 			<Rail />
-			<main class="min-w-0 flex-1 overflow-y-auto p-3 pb-6 sm:p-4">
+			<main
+				class="min-w-0 flex-1 overflow-y-auto p-3 pb-6 sm:p-4 lg:pr-[max(1rem,env(safe-area-inset-right))] lg:pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+			>
 				<div class="mx-auto max-w-[1600px]">
 					{#if device.connected || !NEEDS_PUCK.has(ui.section)}
 						<!--

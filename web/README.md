@@ -100,6 +100,20 @@ detach rejects with "HID device disconnected" so the engine drops the device.
 The shim keeps its device wrappers across unplug so identity checks survive a
 re-plug.
 
+**Native ergonomics (Phase 5).** Android's back gesture walks the same
+`backStack` (`src/lib/state/back.ts`) that closes open sheets, dialogs and
+panels first, then returns to Overview, and only minimizes the app from
+Overview instead of killing it. Exports go through `FileSharePlugin` and
+`src/lib/native/files.ts`: on Android the user picks a destination with the
+system document picker (`ACTION_CREATE_DOCUMENT`), on the web it stays a plain
+blob download. `BarsPlugin` and `src/lib/native/bars.ts` paint the status and
+navigation bars with `--color-app-chrome` and flip the icon polarity with the
+panel's theme, so the bars match the header in both modes; the plugin re-applies
+its colour after a configuration change because the SystemBars plugin resets it
+from the system day mode. The launcher icon and splash screen come from
+`web/public/icon.svg`: the adaptive foreground is `res/drawable/ic_openpuck_logo.xml`
+and the legacy PNGs are rasterised by `python tools/gen-android-icons.py`.
+
 > **If a section goes blank while developing**, restart the dev server before
 > suspecting your code. A stale hot-reload state can blank a section with no
 > error, and it is very convincing.
@@ -312,7 +326,7 @@ common path, or `LAZY` if it is large and rarely opened.
 ## Testing
 
 `npm test` runs Vitest over the protocol layer and the native USB/BLE/HID shims —
-201 tests, no browser and no hardware. Everything touching real bytes should have one: a firmware bug found
+216 tests, no browser and no hardware. Everything touching real bytes should have one: a firmware bug found
 by a test is far cheaper than one found by a bricked puck.
 
 The layers above are not unit-tested. They need a real device, and

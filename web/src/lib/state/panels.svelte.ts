@@ -50,6 +50,17 @@ class PanelStore {
 		return Object.values(this.panels).some((p) => p.open);
 	}
 
+	closeAll() {
+		let changed = false;
+		for (const p of Object.values(this.panels)) {
+			if (p.open) {
+				p.open = false;
+				changed = true;
+			}
+		}
+		if (changed) this.persist();
+	}
+
 	private persist() {
 		try {
 			localStorage.setItem(KEY, JSON.stringify(this.panels));
