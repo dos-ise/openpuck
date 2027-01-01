@@ -8,24 +8,24 @@
  * `adsState.height` and the spacer in App.svelte).
  */
 import { Capacitor } from '@capacitor/core';
+import { isDebugBuild } from './build-info';
 import { adsState } from '$lib/state/ads.svelte';
 
 /** Google's demo banner unit. Used by debug builds so clicks cannot charge advertisers. */
 export const TEST_BANNER_ID = 'ca-app-pub-3940256099942544/6300978111';
 
-/**
- * Release banner unit, filled in during Phase 7. Until then `bannerId()` falls
- * back to the demo unit so a release build is never pointed at an unknown ID.
- */
-const RELEASE_BANNER_ID = import.meta.env.VITE_ADMOB_BANNER_ID ?? '';
+/** AdMob banner unit for the release build (matches the app ID in strings.xml). */
+const RELEASE_BANNER_ID = 'ca-app-pub-2108611020874657/5834478549';
+
+/** Set by `startAds()` once the native build type is known; defaults to demo ads. */
+let debugBuild = true;
 
 export function bannerId(): string {
-	if (import.meta.env.DEV) return TEST_BANNER_ID;
-	return RELEASE_BANNER_ID || TEST_BANNER_ID;
+	return isTestBuild() ? TEST_BANNER_ID : RELEASE_BANNER_ID;
 }
 
 export function isTestBuild(): boolean {
-	return import.meta.env.DEV || !RELEASE_BANNER_ID;
+	return debugBuild;
 }
 
 type AdMobModule = typeof import('@capacitor-community/admob');
@@ -57,8 +57,11 @@ export async function requestConsent(): Promise<{ canRequestAds: boolean }> {
 		adsState.privacyOptionsRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
 		return { canRequestAds: info.canRequestAds };
 	} catch {
-		// No network or Play services must not stop the configurator.
-		return { canRequestAds: false };
+		// No network, Play services or a published GDPR message must not stop
+		// the configurator. Debug builds fall through to demo ads so the banner
+		// can still be verified before the console form exists; release builds
+		// stay ad-free until UMP can actually answer.
+		return { canRequestAds: isTestBuild() };
 	}
 }
 
@@ -148,6 +151,7 @@ export function startAds(): Promise<void> {
 	if (!Capacitor.isNativePlatform()) return Promise.resolve();
 	if (startPromise) return startPromise;
 	startPromise = (async () => {
+		debugBuild = await isDebugBuild();
 		const { canRequestAds } = await requestConsent();
 		if (!canRequestAds) return;
 		try {
@@ -155,7 +159,7 @@ export function startAds(): Promise<void> {
 			// initialize() waits for the native banner parent view; it rejects
 			// if the activity's content view is not ready yet, which is why this
 			// runs after mount rather than at module evaluation.
-			await AdMob.initialize({ initializeForTesting: import.meta.env.DEV });
+			await AdMob.initialize({ initializeForTesting: isTestBuild() });
 			initialized = true;
 			await syncBanner();
 		} catch {
@@ -193,6 +197,7 @@ export function resetAdsForTest(): void {
 	modPromise = null;
 	startPromise = null;
 	listeners = [];
+	debugBuild = true;
 	initialized = false;
 	bannerShown = false;
 	paused = false;

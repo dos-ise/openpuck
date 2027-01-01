@@ -121,9 +121,10 @@ shows an adaptive banner at the bottom. The banner is a native view above the
 WebView, so `adsState.height` (physical pixels from the plugin divided by
 `devicePixelRatio`) drives a spacer under `BottomNav` and the banner is hidden
 while the firmware modal, a floating panel, capture or a sniffer capture owns
-the screen, and paused with the activity. `admob_app_id` in
-`res/values/strings.xml` and the banner unit in `ads.ts` are Google's demo IDs;
-set `VITE_ADMOB_BANNER_ID` and swap the app ID for the real ones in Phase 7.
+the screen, and paused with the activity. The real app ID lives in
+`res/values/strings.xml` and the real banner unit in `ads.ts`; debug APKs ask
+`BuildInfo.isDebug()` and stay on Google's demo unit, so only a release build
+serves live ads.
 The web/PWA build aliases the plugin to `src/lib/native/admob-stub.ts` in
 `vite.config.ts` so `docs/` and its service worker stay free of ad code. When
 UMP requires it, the More sheet shows a **Privacy options** entry that reopens

@@ -10,6 +10,7 @@ const hoisted = vi.hoisted(() => ({
 	},
 	showConsentForm: vi.fn(),
 	showPrivacyOptionsForm: vi.fn(async () => undefined),
+	debug: true,
 	initialize: vi.fn(async () => undefined),
 	showBanner: vi.fn(async () => undefined),
 	hideBanner: vi.fn(async () => undefined),
@@ -19,6 +20,7 @@ const hoisted = vi.hoisted(() => ({
 
 vi.mock('@capacitor/core', () => ({
 	Capacitor: { isNativePlatform: () => hoisted.isNative },
+	registerPlugin: () => ({ isDebug: async () => ({ debug: hoisted.debug }) }),
 }));
 
 vi.mock('@capacitor-community/admob', () => ({
@@ -65,6 +67,7 @@ beforeEach(() => {
 	adsState.height = 0;
 	adsState.privacyOptionsRequired = false;
 	hoisted.isNative = true;
+	hoisted.debug = true;
 	hoisted.consentInfo = {
 		status: 'REQUIRED',
 		isConsentFormAvailable: true,
@@ -122,6 +125,22 @@ describe('ads', () => {
 		expect(hoisted.showBanner).toHaveBeenCalledOnce();
 	});
 
+	it('falls through to demo ads in debug when the consent query fails', async () => {
+		const { AdMob } = await import('@capacitor-community/admob');
+		vi.mocked(AdMob.requestConsentInfo).mockRejectedValueOnce(new Error('no form configured'));
+		await startAds();
+		expect(hoisted.showBanner).toHaveBeenCalledWith(expect.objectContaining({ adId: TEST_BANNER_ID }));
+	});
+
+	it('stays ad-free in release when the consent query fails', async () => {
+		hoisted.debug = false;
+		const { AdMob } = await import('@capacitor-community/admob');
+		vi.mocked(AdMob.requestConsentInfo).mockRejectedValueOnce(new Error('no form configured'));
+		await startAds();
+		expect(hoisted.initialize).not.toHaveBeenCalled();
+		expect(hoisted.showBanner).not.toHaveBeenCalled();
+	});
+
 	it('does not initialize or show a banner when ads cannot be requested', async () => {
 		hoisted.consentInfo = {
 			status: 'UNKNOWN',
@@ -174,7 +193,19 @@ describe('ads', () => {
 		expect(await showPrivacyOptions()).toBe(false);
 	});
 
-	it('returns the demo banner id in debug builds', () => {
+	it('returns the demo banner id in debug builds', async () => {
+		await startAds();
 		expect(bannerId()).toBe(TEST_BANNER_ID);
+		expect(hoisted.initialize).toHaveBeenCalledWith({ initializeForTesting: true });
+	});
+
+	it('requests the real unit from a release APK and leaves testing off', async () => {
+		hoisted.debug = false;
+		await startAds();
+		expect(bannerId()).toBe('ca-app-pub-2108611020874657/5834478549');
+		expect(hoisted.initialize).toHaveBeenCalledWith({ initializeForTesting: false });
+		expect(hoisted.showBanner).toHaveBeenCalledWith(
+			expect.objectContaining({ adId: 'ca-app-pub-2108611020874657/5834478549', isTesting: false }),
+		);
 	});
 });
