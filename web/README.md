@@ -114,6 +114,21 @@ from the system day mode. The launcher icon and splash screen come from
 `web/public/icon.svg`: the adaptive foreground is `res/drawable/ic_openpuck_logo.xml`
 and the legacy PNGs are rasterised by `python tools/gen-android-icons.py`.
 
+**AdMob banner + UMP consent (Phase 6).** `src/lib/native/ads.ts` is the only
+module that touches ads: it asks Google's UMP SDK for consent (showing the
+GDPR form when one is published in the AdMob console), initialises the SDK and
+shows an adaptive banner at the bottom. The banner is a native view above the
+WebView, so `adsState.height` (physical pixels from the plugin divided by
+`devicePixelRatio`) drives a spacer under `BottomNav` and the banner is hidden
+while the firmware modal, a floating panel, capture or a sniffer capture owns
+the screen, and paused with the activity. `admob_app_id` in
+`res/values/strings.xml` and the banner unit in `ads.ts` are Google's demo IDs;
+set `VITE_ADMOB_BANNER_ID` and swap the app ID for the real ones in Phase 7.
+The web/PWA build aliases the plugin to `src/lib/native/admob-stub.ts` in
+`vite.config.ts` so `docs/` and its service worker stay free of ad code. When
+UMP requires it, the More sheet shows a **Privacy options** entry that reopens
+the consent form.
+
 > **If a section goes blank while developing**, restart the dev server before
 > suspecting your code. A stale hot-reload state can blank a section with no
 > error, and it is very convincing.
@@ -326,7 +341,7 @@ common path, or `LAZY` if it is large and rarely opened.
 ## Testing
 
 `npm test` runs Vitest over the protocol layer and the native USB/BLE/HID shims —
-216 tests, no browser and no hardware. Everything touching real bytes should have one: a firmware bug found
+224 tests, no browser and no hardware. Everything touching real bytes should have one: a firmware bug found
 by a test is far cheaper than one found by a bricked puck.
 
 The layers above are not unit-tested. They need a real device, and

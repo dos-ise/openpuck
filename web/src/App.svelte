@@ -13,6 +13,7 @@
 	import Feel from '$lib/sections/Feel.svelte';
 	import Desktop from '$lib/sections/Desktop.svelte';
 	import { ui, type SectionId } from '$lib/state/ui.svelte';
+	import { onMount } from 'svelte';
 	import type { Component } from 'svelte';
 	import { bleSupported, device, supported, usbSupported } from '$lib/state/device.svelte';
 	import { pair } from '$lib/state/pair.svelte';
@@ -22,6 +23,11 @@
 	import { backStack, handleBack } from '$lib/state/back';
 	import { App as CapacitorApp } from '@capacitor/app';
 	import { Capacitor } from '@capacitor/core';
+	import { adsState } from '$lib/state/ads.svelte';
+	import { setAdsSuppressed, setAppPaused, startAds } from '$lib/native/ads';
+	import { diag } from '$lib/state/diag.svelte';
+	import { sniffer } from '$lib/state/sniffer.svelte';
+	import { fwup } from '$lib/state/fwup.svelte';
 	import BluetoothIcon from '@lucide/svelte/icons/bluetooth';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 
@@ -78,7 +84,29 @@
 				minimize: () => void CapacitorApp.minimizeApp(),
 			}),
 		);
+		void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+			void setAppPaused(!isActive);
+		});
 	}
+
+	// The native banner sits above the WebView, so the layout keeps its height
+	// free via a CSS variable rather than an inline style on the markup.
+	$effect(() => {
+		document.documentElement.style.setProperty('--ad-banner-h', `${adsState.height}px`);
+	});
+
+	// Any surface that owns the whole screen gets the banner out of the way.
+	const adsSuppressed = $derived(
+		fwup.modal.open || panels.anyOpen || diag.capturing || (ui.section === 'sniffer' && sniffer.capturing),
+	);
+	$effect(() => {
+		void setAdsSuppressed(adsSuppressed);
+	});
+
+	// Consent + SDK init need the native banner parent view, so wait for mount.
+	onMount(() => {
+		if (Capacitor.isNativePlatform()) void startAds();
+	});
 
 	// The Firmware section is not offered over Bluetooth; leave it if the
 	// panel moves onto Bluetooth while it is showing.
@@ -214,6 +242,7 @@
 	{/if}
 
 	<BottomNav />
+	<div class="h-[var(--ad-banner-h,0px)] shrink-0" aria-hidden="true"></div>
 	<LogPanel />
 	<CapturePanel />
 	<TrailPanel />

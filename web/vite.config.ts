@@ -62,7 +62,17 @@ export default defineConfig(({ mode }) => {
 						}),
 					]),
 		],
-		resolve: { alias: { $lib: resolve(import.meta.dirname, 'src/lib') } },
+		resolve: {
+			alias: {
+				$lib: resolve(import.meta.dirname, 'src/lib'),
+				// The PWA must stay ad-free: alias the AdMob plugin away so its
+				// code is not emitted into docs/ or listed in the service worker
+				// precache. Vitest keeps the real module so its mocks work.
+				...(native || mode === 'test'
+					? {}
+					: { '@capacitor-community/admob': resolve(import.meta.dirname, 'src/lib/native/admob-stub.ts') }),
+			},
+		},
 		build: {
 			// Pages serves docs/ straight from the branch, and that directory also
 			// holds hand-authored markdown (PROTOCOL.md, BUILD_AND_DEPLOY.md,

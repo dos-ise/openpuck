@@ -4,10 +4,13 @@
 	import { logs } from '$lib/state/log.svelte';
 	import { panels, type PanelId } from '$lib/state/panels.svelte';
 	import { theme } from '$lib/state/theme.svelte';
+	import { adsState } from '$lib/state/ads.svelte';
+	import { showPrivacyOptions } from '$lib/native/ads';
 	import { backStack } from '$lib/state/back';
 	import ConfirmDialog, { type ConfirmSpec } from '$lib/components/ConfirmDialog.svelte';
 	import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import CookieIcon from '@lucide/svelte/icons/cookie';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import PanelsTopLeftIcon from '@lucide/svelte/icons/panels-top-left';
 	import SunIcon from '@lucide/svelte/icons/sun';
@@ -60,6 +63,13 @@
 	function togglePanel(id: PanelId) {
 		moreOpen = false;
 		panels.toggle(id);
+	}
+
+	async function privacy() {
+		moreOpen = false;
+		const ok = await showPrivacyOptions();
+		if (ok) logs.info('privacy options opened');
+		else logs.warn('privacy options are not available right now');
 	}
 </script>
 
@@ -148,6 +158,16 @@
 						</span>
 						{theme.mode === 'dark' ? 'Dark' : 'Light'} theme
 					</button>
+					{#if adsState.privacyOptionsRequired}
+						<button
+							type="button"
+							onclick={privacy}
+							class="rounded-base text-app-strong hover:bg-app-hover flex min-h-12 items-center gap-3 px-2 text-left text-sm"
+						>
+							<span class="flex w-4 justify-center"><CookieIcon size={16} /></span>
+							Privacy options
+						</button>
+					{/if}
 				</div>
 
 				{#if logs.entries.length > 0}

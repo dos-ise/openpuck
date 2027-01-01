@@ -1,0 +1,200 @@
+/**
+ * AdMob banner + Google UMP consent for the Android shell.
+ *
+ * Only the native app carries ads: the plugin is imported lazily and every
+ * entry point no-ops when `Capacitor.isNativePlatform()` is false, so the
+ * web/PWA build stays ad-free. The banner is drawn by the native SDK above the
+ * WebView, so the panel reserves the height the SDK reports (see
+ * `adsState.height` and the spacer in App.svelte).
+ */
+import { Capacitor } from '@capacitor/core';
+import { adsState } from '$lib/state/ads.svelte';
+
+/** Google's demo banner unit. Used by debug builds so clicks cannot charge advertisers. */
+export const TEST_BANNER_ID = 'ca-app-pub-3940256099942544/6300978111';
+
+/**
+ * Release banner unit, filled in during Phase 7. Until then `bannerId()` falls
+ * back to the demo unit so a release build is never pointed at an unknown ID.
+ */
+const RELEASE_BANNER_ID = import.meta.env.VITE_ADMOB_BANNER_ID ?? '';
+
+export function bannerId(): string {
+	if (import.meta.env.DEV) return TEST_BANNER_ID;
+	return RELEASE_BANNER_ID || TEST_BANNER_ID;
+}
+
+export function isTestBuild(): boolean {
+	return import.meta.env.DEV || !RELEASE_BANNER_ID;
+}
+
+type AdMobModule = typeof import('@capacitor-community/admob');
+let modPromise: Promise<AdMobModule> | null = null;
+let startPromise: Promise<void> | null = null;
+let listeners: { remove: () => Promise<void> }[] = [];
+let initialized = false;
+let bannerShown = false;
+let paused = false;
+let suppressed = false;
+
+function loadAdMob(): Promise<AdMobModule> {
+	modPromise ??= import('@capacitor-community/admob');
+	return modPromise;
+}
+
+/**
+ * Asks the UMP SDK for the current consent state, showing the GDPR form when
+ * required. Returns whether ads may be requested at all.
+ */
+export async function requestConsent(): Promise<{ canRequestAds: boolean }> {
+	if (!Capacitor.isNativePlatform()) return { canRequestAds: false };
+	try {
+		const { AdMob, AdmobConsentStatus } = await loadAdMob();
+		let info = await AdMob.requestConsentInfo();
+		if (info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) {
+			info = await AdMob.showConsentForm();
+		}
+		adsState.privacyOptionsRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
+		return { canRequestAds: info.canRequestAds };
+	} catch {
+		// No network or Play services must not stop the configurator.
+		return { canRequestAds: false };
+	}
+}
+
+/** Opens the UMP privacy-options form (only meaningful when consent is required). */
+export async function showPrivacyOptions(): Promise<boolean> {
+	if (!Capacitor.isNativePlatform()) return false;
+	try {
+		const { AdMob } = await loadAdMob();
+		await AdMob.showPrivacyOptionsForm();
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * The plugin reports `SizeChanged` in physical pixels, not CSS px, so divide
+ * by the device pixel ratio before handing it to the WebView layout.
+ */
+export function bannerCssHeight(physicalHeight: number): number {
+	const dpr = globalThis.devicePixelRatio || 1;
+	return Math.max(0, Math.round(physicalHeight / dpr));
+}
+
+async function attachListeners(): Promise<void> {
+	if (listeners.length > 0) return;
+	const { AdMob, BannerAdPluginEvents } = await loadAdMob();
+	listeners = [
+		await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (size) => {
+			adsState.height = bannerCssHeight(size.height);
+		}),
+		await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => {
+			adsState.height = 0;
+		}),
+	];
+}
+
+async function showBannerInternal(): Promise<void> {
+	const { AdMob, BannerAdPosition, BannerAdSize } = await loadAdMob();
+	await attachListeners();
+	await AdMob.showBanner({
+		adId: bannerId(),
+		adSize: BannerAdSize.ADAPTIVE_BANNER,
+		position: BannerAdPosition.BOTTOM_CENTER,
+		margin: 0,
+		// Demo units already force test ads; the flag is a second guard for a
+		// release build that still has the placeholder ID.
+		isTesting: isTestBuild(),
+	});
+	bannerShown = true;
+}
+
+async function hideBannerInternal(): Promise<void> {
+	const { AdMob } = await loadAdMob();
+	await AdMob.hideBanner();
+	adsState.height = 0;
+}
+
+async function resumeBannerInternal(): Promise<void> {
+	const { AdMob } = await loadAdMob();
+	await AdMob.resumeBanner();
+}
+
+/** Brings the banner in line with the paused/suppressed flags, best-effort. */
+async function syncBanner(): Promise<void> {
+	if (!initialized) return;
+	const shouldShow = !paused && !suppressed;
+	try {
+		if (shouldShow) {
+			if (bannerShown) await resumeBannerInternal();
+			else await showBannerInternal();
+		} else if (bannerShown) {
+			await hideBannerInternal();
+		} else {
+			adsState.height = 0;
+		}
+	} catch {
+		// Ads are best-effort; a failure here must not break the app.
+	}
+}
+
+/**
+ * One-shot native startup: consent first, then SDK init, then the banner.
+ * Safe to call on the web (no-op) and safe to call twice.
+ */
+export function startAds(): Promise<void> {
+	if (!Capacitor.isNativePlatform()) return Promise.resolve();
+	if (startPromise) return startPromise;
+	startPromise = (async () => {
+		const { canRequestAds } = await requestConsent();
+		if (!canRequestAds) return;
+		try {
+			const { AdMob } = await loadAdMob();
+			// initialize() waits for the native banner parent view; it rejects
+			// if the activity's content view is not ready yet, which is why this
+			// runs after mount rather than at module evaluation.
+			await AdMob.initialize({ initializeForTesting: import.meta.env.DEV });
+			initialized = true;
+			await syncBanner();
+		} catch {
+			// No Play services / no network: the panel keeps working, ad-free.
+		}
+	})();
+	return startPromise;
+}
+
+/**
+ * Called when the app pauses/resumes. Banner ads are paused while the activity
+ * is in the background so they do not keep refreshing off-screen.
+ */
+export async function setAppPaused(next: boolean): Promise<void> {
+	if (!Capacitor.isNativePlatform()) return;
+	if (paused === next) return;
+	paused = next;
+	await syncBanner();
+}
+
+/**
+ * Suppresses the banner while a full-screen surface owns the app (firmware
+ * flashing, capture, a confirm dialog), so an ad can never sit over or be
+ * tapped instead of the one control that matters.
+ */
+export async function setAdsSuppressed(next: boolean): Promise<void> {
+	if (!Capacitor.isNativePlatform()) return;
+	if (suppressed === next) return;
+	suppressed = next;
+	await syncBanner();
+}
+
+/** Test seam: forget module state between tests. */
+export function resetAdsForTest(): void {
+	modPromise = null;
+	startPromise = null;
+	listeners = [];
+	initialized = false;
+	bannerShown = false;
+	paused = false;
+	suppressed = false;
+}
