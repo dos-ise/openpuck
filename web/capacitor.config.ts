@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-	appId: 'io.github.safijari.openpuck',
+	appId: 'io.github.dosise.openpuck',
 	appName: 'OpenPuck',
 	webDir: 'dist',
 	android: {

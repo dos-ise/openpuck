@@ -1,4 +1,4 @@
-package io.github.safijari.openpuck;
+package io.github.dosise.openpuck;
 
 import android.app.AlertDialog;
 import android.app.PendingIntent;
@@ -44,7 +44,7 @@ import org.json.JSONObject;
 @CapacitorPlugin(name = "HidBridge")
 public class HidBridgePlugin extends Plugin {
 
-    private static final String ACTION_USB_PERMISSION = "io.github.safijari.openpuck.HID_PERMISSION";
+    private static final String ACTION_USB_PERMISSION = "io.github.dosise.openpuck.HID_PERMISSION";
     private static final String EXTRA_PERMISSION_REQUEST_CODE = "permissionRequestCode";
 
     // The firmware caps feature reports at 64 bytes (report id byte + 63).

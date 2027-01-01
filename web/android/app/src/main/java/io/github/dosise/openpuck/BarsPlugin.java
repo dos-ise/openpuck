@@ -1,4 +1,4 @@
-package io.github.safijari.openpuck;
+package io.github.dosise.openpuck;
 
 import android.content.res.Configuration;
 import android.graphics.Color;

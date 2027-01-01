@@ -61,7 +61,7 @@ is not installed alongside platform 36 on every machine. The `android/` project 
 checked in, so the app can be built without re-running `cap add`.
 
 **USB bridge (Phase 2).** The WebView has no WebUSB, so
-`android/app/src/main/java/io/github/safijari/openpuck/UsbBridgePlugin.java`
+`android/app/src/main/java/io/github/dosise/openpuck/UsbBridgePlugin.java`
 exposes Android's `UsbManager` as a Capacitor plugin and
 `src/lib/native/usb.ts` installs a `navigator.usb` shim in front of it (the
 panel's `transport.ts` and sniffer are unchanged). Connecting pops Android's
@@ -129,6 +129,25 @@ The web/PWA build aliases the plugin to `src/lib/native/admob-stub.ts` in
 `vite.config.ts` so `docs/` and its service worker stay free of ad code. When
 UMP requires it, the More sheet shows a **Privacy options** entry that reopens
 the consent form.
+
+**Play Store release (Phase 7).** The Android app ID is
+`io.github.dosise.openpuck` (Java package `io.github.dosise.openpuck`,
+`applicationId` and `appId` in `capacitor.config.ts` all match — changing it
+later breaks every installed app's identity). Release builds are signed from
+`web/android/keystore.properties` when present (`storeFile`, `storePassword`,
+`keyAlias`, `keyPassword`); both the keystore and that file are gitignored, and
+without them `bundleRelease` produces an unsigned bundle so CI stays secret-free.
+Build the store artifact with `./gradlew bundleRelease` from `web/android/`
+(after `npm run cap:sync`); the result is
+`android/app/build/outputs/bundle/release/app-release.aab`. `versionCode` /
+`versionName` live in `app/build.gradle` and must be bumped for every upload.
+The listing assets live in `android/play-assets/` — the 1024x500 feature
+graphic comes from `python tools/gen-play-assets.py` (the 512x512 icon is
+`public/icon-512.png`, screenshots come from a real phone). The privacy policy
+and `app-ads.txt` (required for AdMob verification) are published from the
+`gh-pages` branch of this fork at
+`https://dos-ise.github.io/openpuck/privacy.html` and
+`https://dos-ise.github.io/openpuck/app-ads.txt`.
 
 > **If a section goes blank while developing**, restart the dev server before
 > suspecting your code. A stale hot-reload state can blank a section with no

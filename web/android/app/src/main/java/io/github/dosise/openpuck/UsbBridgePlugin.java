@@ -1,4 +1,4 @@
-package io.github.safijari.openpuck;
+package io.github.dosise.openpuck;
 
 import android.app.AlertDialog;
 import android.app.PendingIntent;
@@ -44,7 +44,7 @@ import org.json.JSONObject;
 @CapacitorPlugin(name = "UsbBridge")
 public class UsbBridgePlugin extends Plugin {
 
-    private static final String ACTION_USB_PERMISSION = "io.github.safijari.openpuck.USB_PERMISSION";
+    private static final String ACTION_USB_PERMISSION = "io.github.dosise.openpuck.USB_PERMISSION";
     private static final String EXTRA_PERMISSION_REQUEST_CODE = "permissionRequestCode";
 
     // One bulkTransfer attempt blocks at most this long before the read loop

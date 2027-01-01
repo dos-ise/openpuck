@@ -1,4 +1,4 @@
-package io.github.safijari.openpuck;
+package io.github.dosise.openpuck;
 
 import android.app.Activity;
 import android.content.ContentResolver;

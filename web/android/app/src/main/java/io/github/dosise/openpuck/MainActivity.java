@@ -1,4 +1,4 @@
-package io.github.safijari.openpuck;
+package io.github.dosise.openpuck;
 
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;

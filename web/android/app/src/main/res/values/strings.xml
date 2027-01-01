@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">OpenPuck</string>
     <string name="title_activity_main">OpenPuck</string>
-    <string name="package_name">io.github.safijari.openpuck</string>
-    <string name="custom_url_scheme">io.github.safijari.openpuck</string>
+    <string name="package_name">io.github.dosise.openpuck</string>
+    <string name="custom_url_scheme">io.github.dosise.openpuck</string>
     <!-- AdMob app ID. Must match the AdMob console entry; the banner unit lives in ads.ts. -->
     <string name="admob_app_id">ca-app-pub-2108611020874657~2222536594</string>
 </resources>
