@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate Play Store listing graphics that are not Android resources.
 
-Only the feature graphic (1024x500) is produced here; the 512x512 store icon
-is public/icon-512.png and phone screenshots come from a real device.
+Produces the 1024x500 feature graphic and the 512x512 store icon (Play requires
+an opaque, full-bleed square and applies its own mask, so this is not
+public/icon-512.png). Phone screenshots come from a real device.
 Run from web/:
     python tools/gen-play-assets.py
 """
@@ -77,10 +78,20 @@ def feature_graphic() -> Image.Image:
     return img.resize((W, H), Image.LANCZOS)
 
 
+def store_icon() -> Image.Image:
+    size = 512
+    img = Image.new("RGBA", (size * SS, size * SS), BG)
+    d = ImageDraw.Draw(img)
+    draw_logo(d, (size * SS) / 512, 0, 0)
+    return img.resize((size, size), Image.LANCZOS)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     feature_graphic().save(OUT / "feature-graphic-1024x500.png")
     print(f"wrote {OUT / 'feature-graphic-1024x500.png'}")
+    store_icon().save(OUT / "icon-512.png")
+    print(f"wrote {OUT / 'icon-512.png'}")
 
 
 if __name__ == "__main__":

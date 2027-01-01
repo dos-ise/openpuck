@@ -142,8 +142,8 @@ Build the store artifact with `./gradlew bundleRelease` from `web/android/`
 `android/app/build/outputs/bundle/release/app-release.aab`. `versionCode` /
 `versionName` live in `app/build.gradle` and must be bumped for every upload.
 The listing assets live in `android/play-assets/` — the 1024x500 feature
-graphic comes from `python tools/gen-play-assets.py` (the 512x512 icon is
-`public/icon-512.png`, screenshots come from a real phone). The privacy policy
+graphic and the opaque 512x512 store icon both come from
+`python tools/gen-play-assets.py`; screenshots come from a real phone. The privacy policy
 and `app-ads.txt` (required for AdMob verification) are published from the
 `gh-pages` branch of this fork at
 `https://dos-ise.github.io/openpuck/privacy.html` and
