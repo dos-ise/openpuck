@@ -118,8 +118,8 @@ and the legacy PNGs are rasterised by `python tools/gen-android-icons.py`.
 module that touches ads: it asks Google's UMP SDK for consent (showing the
 GDPR form when one is published in the AdMob console), initialises the SDK and
 shows an adaptive banner at the bottom. The banner is a native view above the
-WebView, so `adsState.height` (physical pixels from the plugin divided by
-`devicePixelRatio`) drives a spacer under `BottomNav` and the banner is hidden
+WebView, so `adsState.height` (dp from the plugin, which is already CSS px)
+drives a spacer under `BottomNav` and the banner is hidden
 while the firmware modal, a floating panel, capture or a sniffer capture owns
 the screen, and paused with the activity. The real app ID lives in
 `res/values/strings.xml` and the real banner unit in `ads.ts`; debug APKs ask

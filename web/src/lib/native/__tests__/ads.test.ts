@@ -153,14 +153,14 @@ describe('ads', () => {
 		expect(hoisted.showBanner).not.toHaveBeenCalled();
 	});
 
-	it('converts the native pixel height to CSS pixels and resets on failure', async () => {
+	it('uses the reported dp height as CSS px and resets on failure', async () => {
 		Object.defineProperty(globalThis, 'devicePixelRatio', { value: 1.5, configurable: true });
-		expect(bannerCssHeight(75)).toBe(50);
+		expect(bannerCssHeight(60)).toBe(60);
 		expect(bannerCssHeight(0)).toBe(0);
 
 		await startAds();
-		emit('bannerAdSizeChanged', { width: 600, height: 75 });
-		expect(adsState.height).toBe(50);
+		emit('bannerAdSizeChanged', { width: 600, height: 60 });
+		expect(adsState.height).toBe(60);
 
 		emit('bannerAdFailedToLoad', { message: 'no fill' });
 		expect(adsState.height).toBe(0);

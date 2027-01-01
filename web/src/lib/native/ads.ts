@@ -78,12 +78,13 @@ export async function showPrivacyOptions(): Promise<boolean> {
 }
 
 /**
- * The plugin reports `SizeChanged` in physical pixels, not CSS px, so divide
- * by the device pixel ratio before handing it to the WebView layout.
+ * The plugin reports `SizeChanged` in dp, not physical pixels (it reads the
+ * AdView's AdSize, which is density-independent), so it is already the CSS px
+ * the WebView layout wants. Dividing by devicePixelRatio shrinks the spacer on
+ * any density above 1 and lets the native banner cover the bottom nav.
  */
-export function bannerCssHeight(physicalHeight: number): number {
-	const dpr = globalThis.devicePixelRatio || 1;
-	return Math.max(0, Math.round(physicalHeight / dpr));
+export function bannerCssHeight(dpHeight: number): number {
+	return Math.max(0, Math.round(dpHeight));
 }
 
 async function attachListeners(): Promise<void> {
