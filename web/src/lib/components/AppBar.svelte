@@ -159,7 +159,7 @@
 </script>
 
 <header
-	class="border-app-line bg-app-chrome flex shrink-0 items-center gap-2 overflow-x-auto border-b py-2 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] whitespace-nowrap sm:gap-3 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))] max-lg:pb-[max(0.5rem,env(safe-area-inset-top))]"
+	class="border-app-line bg-app-chrome flex shrink-0 items-center gap-2 overflow-x-auto border-b py-2 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.5rem,env(safe-area-inset-top))] whitespace-nowrap sm:gap-3 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]"
 >
 	<span class="shrink-0 font-bold tracking-tight">OpenPuck</span>
 
