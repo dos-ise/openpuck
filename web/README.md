@@ -128,7 +128,9 @@ serves live ads.
 The web/PWA build aliases the plugin to `src/lib/native/admob-stub.ts` in
 `vite.config.ts` so `docs/` and its service worker stay free of ad code. When
 UMP requires it, the More sheet shows a **Privacy options** entry that reopens
-the consent form.
+the consent form. Every ads decision (consent status, SDK init, banner load or
+failure with its AdMob error code) is written to the in-app Logs panel, so a
+release tester can report where the banner stopped without adb.
 
 **Play Store release (Phase 7).** The Android app ID is
 `io.github.dosise.openpuck` (Java package `io.github.dosise.openpuck`,

@@ -57,6 +57,7 @@ import {
 	startAds,
 } from '../ads';
 import { adsState } from '$lib/state/ads.svelte';
+import { logs } from '$lib/state/log.svelte';
 
 function emit(event: string, value: unknown) {
 	hoisted.callbacks.get(event)?.(value);
@@ -64,6 +65,7 @@ function emit(event: string, value: unknown) {
 
 beforeEach(() => {
 	resetAdsForTest();
+	logs.clear();
 	adsState.height = 0;
 	adsState.privacyOptionsRequired = false;
 	hoisted.isNative = true;
@@ -139,6 +141,31 @@ describe('ads', () => {
 		await startAds();
 		expect(hoisted.initialize).not.toHaveBeenCalled();
 		expect(hoisted.showBanner).not.toHaveBeenCalled();
+	});
+
+	it('logs why the banner is missing so a tester can report it', async () => {
+		hoisted.debug = false;
+		const { AdMob } = await import('@capacitor-community/admob');
+		vi.mocked(AdMob.requestConsentInfo).mockRejectedValueOnce(new Error('no form configured'));
+		await startAds();
+		expect(logs.entries.some((e) => e.level === 'warn' && e.message.includes('no form configured'))).toBe(true);
+
+		resetAdsForTest();
+		logs.clear();
+		await startAds();
+		emit('bannerAdFailedToLoad', { code: 3, message: 'No fill' });
+		expect(
+			logs.entries.some((e) => e.level === 'warn' && e.message.includes('code=3') && e.message.includes('No fill')),
+		).toBe(true);
+	});
+
+	it('logs SDK initialization failures', async () => {
+		hoisted.debug = false;
+		hoisted.initialize.mockRejectedValueOnce(new Error('banner parent view never appeared'));
+		await startAds();
+		expect(
+			logs.entries.some((e) => e.level === 'warn' && e.message.includes('banner parent view never appeared')),
+		).toBe(true);
 	});
 
 	it('does not initialize or show a banner when ads cannot be requested', async () => {

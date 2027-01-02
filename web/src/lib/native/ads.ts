@@ -10,6 +10,7 @@
 import { Capacitor } from '@capacitor/core';
 import { isDebugBuild } from './build-info';
 import { adsState } from '$lib/state/ads.svelte';
+import { logs } from '$lib/state/log.svelte';
 
 /** Google's demo banner unit. Used by debug builds so clicks cannot charge advertisers. */
 export const TEST_BANNER_ID = 'ca-app-pub-3940256099942544/6300978111';
@@ -42,6 +43,10 @@ function loadAdMob(): Promise<AdMobModule> {
 	return modPromise;
 }
 
+function errorText(err: unknown): string {
+	return err instanceof Error ? err.message : String(err);
+}
+
 /**
  * Asks the UMP SDK for the current consent state, showing the GDPR form when
  * required. Returns whether ads may be requested at all.
@@ -55,12 +60,16 @@ export async function requestConsent(): Promise<{ canRequestAds: boolean }> {
 			info = await AdMob.showConsentForm();
 		}
 		adsState.privacyOptionsRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
+		logs.info(
+			`ads: consent status=${info.status} form=${!!info.isConsentFormAvailable} canRequestAds=${info.canRequestAds}`,
+		);
 		return { canRequestAds: info.canRequestAds };
-	} catch {
+	} catch (err) {
 		// No network, Play services or a published GDPR message must not stop
 		// the configurator. Debug builds fall through to demo ads so the banner
 		// can still be verified before the console form exists; release builds
 		// stay ad-free until UMP can actually answer.
+		logs.warn(`ads: consent query failed: ${errorText(err)}`);
 		return { canRequestAds: isTestBuild() };
 	}
 }
@@ -93,9 +102,11 @@ async function attachListeners(): Promise<void> {
 	listeners = [
 		await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (size) => {
 			adsState.height = bannerCssHeight(size.height);
+			if (size.height > 0) logs.ok(`ads: banner shown (${size.width}x${size.height} dp)`);
 		}),
-		await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => {
+		await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, (err) => {
 			adsState.height = 0;
+			logs.warn(`ads: banner failed to load: code=${err?.code} ${err?.message ?? ''}`.trim());
 		}),
 	];
 }
@@ -103,16 +114,21 @@ async function attachListeners(): Promise<void> {
 async function showBannerInternal(): Promise<void> {
 	const { AdMob, BannerAdPosition, BannerAdSize } = await loadAdMob();
 	await attachListeners();
-	await AdMob.showBanner({
-		adId: bannerId(),
-		adSize: BannerAdSize.ADAPTIVE_BANNER,
-		position: BannerAdPosition.BOTTOM_CENTER,
-		margin: 0,
-		// Demo units already force test ads; the flag is a second guard for a
-		// release build that still has the placeholder ID.
-		isTesting: isTestBuild(),
-	});
-	bannerShown = true;
+	try {
+		await AdMob.showBanner({
+			adId: bannerId(),
+			adSize: BannerAdSize.ADAPTIVE_BANNER,
+			position: BannerAdPosition.BOTTOM_CENTER,
+			margin: 0,
+			// Demo units already force test ads; the flag is a second guard for a
+			// release build that still has the placeholder ID.
+			isTesting: isTestBuild(),
+		});
+		bannerShown = true;
+	} catch (err) {
+		logs.warn(`ads: showBanner failed: ${errorText(err)}`);
+		throw err;
+	}
 }
 
 async function hideBannerInternal(): Promise<void> {
@@ -163,8 +179,9 @@ export function startAds(): Promise<void> {
 			await AdMob.initialize({ initializeForTesting: isTestBuild() });
 			initialized = true;
 			await syncBanner();
-		} catch {
+		} catch (err) {
 			// No Play services / no network: the panel keeps working, ad-free.
+			logs.warn(`ads: SDK init failed: ${errorText(err)}`);
 		}
 	})();
 	return startPromise;
