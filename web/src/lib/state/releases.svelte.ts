@@ -6,6 +6,7 @@
 // manifest.json to that branch (see docs/BUILD_AND_DEPLOY.md:246-250).
 
 import { uf2ToImage } from '$lib/protocol/firmware';
+import { isNative } from '$lib/native/platform';
 
 /** Upstream repo the release list and firmware mirror come from. */
 export const REL_REPO = 'safijari/openpuck';
@@ -114,7 +115,9 @@ class ReleaseStore {
 			window.open(asset.browser_download_url, '_blank', 'noopener');
 			throw new Error(
 				`${asset.name} isn't on the firmware mirror yet and GitHub's asset CDN blocks in-page downloads. ` +
-					"It's downloading in a new tab instead — drop the file on the local-file card above.",
+					(isNative
+						? "It's opening in the browser instead — download the .uf2 there and pick it under the local-file card above."
+						: "It's downloading in a new tab instead — drop the file on the local-file card above."),
 			);
 		}
 

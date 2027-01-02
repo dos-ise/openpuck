@@ -155,7 +155,7 @@ public class UsbBridgePlugin extends Plugin {
             }
             if (matches.isEmpty()) {
                 call.reject(
-                    "No compatible USB device found — plug the puck in and make sure it enumerates as a WebUSB device"
+                    "No compatible USB device found — plug the puck in and make sure it enumerates as a USB device"
                 );
                 return;
             }

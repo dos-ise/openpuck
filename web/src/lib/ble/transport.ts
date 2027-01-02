@@ -12,6 +12,7 @@
 // readers de-frame from its head (see $lib/protocol/stream).
 
 import { chunkWrites, takeFrame } from '$lib/protocol/stream';
+import { isNative } from '$lib/native/platform';
 import {
 	MARK_LIZARD,
 	MARK_STATUS,
@@ -76,7 +77,11 @@ export class BleTransport implements PuckTransport {
 	/** Show the browser's Bluetooth picker, filtered to pucks with the console on. */
 	async connect(): Promise<boolean> {
 		if (!bleSupported) {
-			this.log.error('this browser has no Web Bluetooth — use Chrome or Edge');
+			this.log.error(
+				isNative
+					? 'this device has no Bluetooth LE access — grant the nearby-devices permission and try again'
+					: 'this browser has no Web Bluetooth — use Chrome or Edge',
+			);
 			return false;
 		}
 		this.close();

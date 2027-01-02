@@ -88,8 +88,7 @@ export function uf2ToImage(buf: ArrayBuffer): Uint8Array {
 	}
 	if (hi - lo > FWUP_MAX_IMG) {
 		throw new Error(
-			`image is ${Math.round((hi - lo) / 1024)} KiB — over the 384 KiB staged-update cap; ` +
-				'flash it via UF2 DFU + drag-and-drop',
+			`image is ${Math.round((hi - lo) / 1024)} KiB — over the 384 KiB staged-update cap; ` + 'flash it via UF2 DFU',
 		);
 	}
 

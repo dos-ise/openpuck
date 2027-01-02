@@ -140,7 +140,7 @@
 <div class="space-y-4">
 	<Panel title="Pairing & controller management">
 		{#snippet info()}
-			<InfoPopover title="What this page can drive">
+			<InfoPopover title={isNative ? 'What this screen can drive' : 'What this page can drive'}>
 				The puck must be in <strong>Steam mode</strong> (back-4 + A gets you there). A controller already connected
 				wirelessly can be managed <em>through</em> the puck it sits on — official puck or OpenPuck — or plug it in over
 				USB instead. The command channel (feature reports on the vendor 0xFF00 collection) is byte-identical across

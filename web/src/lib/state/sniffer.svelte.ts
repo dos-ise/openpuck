@@ -70,7 +70,7 @@ class SnifferState {
 				}
 			}
 			if (!found) {
-				logs.error('no WebUSB bulk interface — is this the sniffer board (OpenPuck Sniffer)?');
+				logs.error('no USB bulk interface — is this the sniffer board (OpenPuck Sniffer)?');
 				this.dev = null;
 				return;
 			}

@@ -94,8 +94,8 @@
 			</h2>
 			<p class="text-app-muted mt-1 text-xs">
 				This puck is running {status?.build.id || 'an unknown build'} (status v{status?.protocol ?? '?'}), which
-				predates panel updates (needs v15+), so updating from this page is disabled. One manual flash gets you back:
-				choose <strong>UF2 DFU</strong> in the Device menu, then
+				predates panel updates (needs v15+), so updating from this {isNative ? 'screen' : 'page'} is disabled. One manual
+				flash gets you back: choose <strong>UF2 DFU</strong> in the Device menu, then
 				{#if isNative}
 					from a computer copy a panel-update-capable .uf2 onto the UF2BOOT drive it mounts.
 				{:else}
@@ -190,7 +190,8 @@
 						href="https://github.com/{REL_REPO}/releases"
 						target="_blank"
 						rel="noopener">open the releases page</a
-					> and use the local-file card.
+					>
+					and {isNative ? 'download a .uf2 there to use' : 'use'} the local-file card.
 				</p>
 			{:else if releases.list}
 				<div class="divide-app-line-soft divide-y">

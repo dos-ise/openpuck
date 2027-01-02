@@ -118,10 +118,11 @@
 		<Panel title="Bluetooth access">
 			{#snippet info()}
 				<InfoPopover title="Bluetooth access">
-					Lets this panel reach the puck over Bluetooth LE — from a laptop or an Android phone — while it stays plugged
-					into a console or dock. Controllers keep working while you are connected: the puck fits their radio polls
-					between the Bluetooth packets. The link has no pairing or encryption, so it is off by default. Not available
-					in Joy-Con 2 mode, which uses the Bluetooth radio itself.
+					Lets this panel reach the puck over Bluetooth LE — from {isNative
+						? 'another phone or tablet'
+						: 'a laptop or an Android phone'} — while it stays plugged into a console or dock. Controllers keep working while
+					you are connected: the puck fits their radio polls between the Bluetooth packets. The link has no pairing or encryption,
+					so it is off by default. Not available in Joy-Con 2 mode, which uses the Bluetooth radio itself.
 				</InfoPopover>
 			{/snippet}
 			{#snippet actions()}
