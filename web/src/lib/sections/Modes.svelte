@@ -8,6 +8,7 @@
 	import Toggle from '$lib/components/Toggle.svelte';
 	import ConfirmDialog, { type ConfirmSpec } from '$lib/components/ConfirmDialog.svelte';
 	import InfoPopover from '$lib/components/InfoPopover.svelte';
+	import { isNative } from '$lib/native/platform';
 
 	const status = $derived(device.status);
 	let confirming = $state<ConfirmSpec | null>(null);
@@ -27,7 +28,7 @@
 				title: `Switch to ${MODE_NAMES[id]}?`,
 				body: [
 					"Joy-Con 2 mode needs the puck's Bluetooth radio for the Switch, so Bluetooth access pauses while it is active: THIS PANEL WILL DISCONNECT and cannot reconnect over Bluetooth.",
-					'To get back, plug the puck into this computer (the panel still works over USB in this mode), or chord on the controller: hold all four back paddles (L4+R4+L5+R5) + A to return to Steam mode.',
+					`To get back, plug the puck into ${isNative ? 'this device' : 'this computer'} (the panel still works over USB in this mode), or chord on the controller: hold all four back paddles (L4+R4+L5+R5) + A to return to Steam mode.`,
 				],
 				confirmLabel: 'Switch and lose the panel',
 				onConfirm: go,
@@ -36,7 +37,7 @@
 			confirming = {
 				title: `Switch to ${MODE_NAMES[id]}?`,
 				body: [
-					'The game/clean PlayStation modes (and PS3 / PS5 console) drop WebUSB + host-wake, so THIS PANEL WILL DISCONNECT and cannot reach the device while it is in this mode.',
+					`The game/clean PlayStation modes (and PS3 / PS5 console) drop ${isNative ? 'USB' : 'WebUSB'} + host-wake, so THIS PANEL WILL DISCONNECT and cannot reach the device while it is in this mode.`,
 					'To get back, chord on the controller: hold all four back paddles (L4+R4+L5+R5) + A to return to Steam mode.',
 				],
 				confirmLabel: 'Switch and lose the panel',
@@ -76,8 +77,12 @@
 	<Panel title="USB mode">
 		{#snippet info()}
 			<InfoPopover title="USB mode">
-				Switching reboots the copycat and re-enumerates USB (~2 s). WebUSB works in every mode, including Steam/Lizard
-				with Steam running (Chrome claims the vendor interface; Steam keeps the HID slots).
+				{#if isNative}
+					Switching reboots the copycat and re-enumerates USB (~2 s). USB works in every mode, including Steam/Lizard.
+				{:else}
+					Switching reboots the copycat and re-enumerates USB (~2 s). WebUSB works in every mode, including Steam/Lizard
+					with Steam running (Chrome claims the vendor interface; Steam keeps the HID slots).
+				{/if}
 			</InfoPopover>
 		{/snippet}
 
@@ -133,11 +138,12 @@
 	<Panel title="Back4 chords">
 		{#snippet info()}
 			<InfoPopover title="Back4 chords">
-				Hold all four back paddles (L4+R4+L5+R5) plus a face button or D-pad direction to switch mode without the WebUI.
+				Hold all four back paddles (L4+R4+L5+R5) plus a face button or D-pad direction to switch mode without the
+				{isNative ? 'app' : 'WebUI'}.
 			</InfoPopover>
 		{/snippet}
 
-		<table class="w-full text-sm">
+		<table class="hidden w-full text-sm sm:table">
 			<thead>
 				<tr class="text-app-muted border-app-line border-b text-left text-[11px] uppercase">
 					<th class="w-40 pb-1.5 font-medium">Chord</th>
@@ -192,6 +198,50 @@
 				{/each}
 			</tbody>
 		</table>
+
+		<div class="space-y-3 sm:hidden">
+			<div class="bg-app-well border-app-line rounded-base border p-3">
+				<p class="font-mono text-xs">back4 + A</p>
+				<p class="text-app-muted mt-1 text-sm">
+					Steam (puck) <span class="text-[11px]">— always, not configurable</span>
+				</p>
+			</div>
+			{#each ['B', 'X', 'Y'] as b, i (b)}
+				<label class="block">
+					<span class="font-mono text-xs">back4 + {b}</span>
+					<select
+						class="select mt-1 w-full text-sm"
+						value={status?.chords.face[i]}
+						disabled={!status}
+						onchange={(e) => device.setField(FIELD.chordFace[i], +e.currentTarget.value)}
+					>
+						{#each FACE_OPTIONS as o (o.id)}
+							<option value={o.id}>{o.name}</option>
+						{/each}
+					</select>
+				</label>
+			{/each}
+			{#each ['Left', 'Up', 'Right', 'Down'] as d, i (d)}
+				<label class="block" class:opacity-50={!status?.caps.dpadChords}>
+					<span class="font-mono text-xs">
+						back4 + {d}
+						{#if status && !status.caps.dpadChords}
+							<span class="text-warning-700-300 ml-1 text-[10px]">fw ≥ v18</span>
+						{/if}
+					</span>
+					<select
+						class="select mt-1 w-full text-sm"
+						value={status?.chords.dpad[i]}
+						disabled={!status?.caps.dpadChords}
+						onchange={(e) => device.setField(FIELD.chordDpad[i], +e.currentTarget.value)}
+					>
+						{#each DPAD_OPTIONS as o (o.id)}
+							<option value={o.id}>{o.name}</option>
+						{/each}
+					</select>
+				</label>
+			{/each}
+		</div>
 	</Panel>
 </div>
 

@@ -1,8 +1,19 @@
 <script lang="ts">
 	import { Progress } from '@skeletonlabs/skeleton-svelte';
 	import { fwup } from '$lib/state/fwup.svelte';
+	import { backStack } from '$lib/state/back';
 
 	const m = $derived(fwup.modal);
+
+	$effect(() => {
+		if (!m.open) return;
+		return backStack.push(() => {
+			// While a flash is running the modal is the only surface reporting it,
+			// so back consumes the press without closing it.
+			if (m.done) fwup.close();
+			return true;
+		});
+	});
 </script>
 
 <!--
@@ -17,13 +28,13 @@
 		It becomes closable once the run finishes.
 	-->
 	<div
-		class="fixed inset-0 z-100 flex items-center justify-center bg-black/70 p-4"
+		class="fixed inset-0 z-100 flex items-center justify-center bg-black/70 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
 		role="alertdialog"
 		aria-modal="true"
 		aria-live="polite"
 		aria-label={m.title}
 	>
-		<div class="bg-app-card border-app-line rounded-container w-[min(500px,92vw)] border p-6 shadow-2xl">
+		<div class="bg-app-card border-app-line rounded-container w-[min(500px,92vw)] border p-4 shadow-2xl sm:p-6">
 			<h3 class="mb-1 text-base font-semibold" class:text-error-700-300={m.failed}>{m.title}</h3>
 			<p class="mt-2 text-sm">{m.stage}</p>
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
+	import { backStack } from '$lib/state/back';
 
 	export interface ConfirmSpec {
 		title: string;
@@ -34,6 +35,14 @@
 		if (spec) typed = '';
 	});
 
+	$effect(() => {
+		if (!spec) return;
+		return backStack.push(() => {
+			onCancel();
+			return true;
+		});
+	});
+
 	const ready = $derived(!spec?.typeToConfirm || typed === spec.typeToConfirm);
 </script>
 
@@ -55,8 +64,10 @@
 >
 	<Portal>
 		<Dialog.Backdrop class="fixed inset-0 z-100 bg-black/70" />
-		<Dialog.Positioner class="fixed inset-0 z-100 flex items-center justify-center p-4">
-			<Dialog.Content class="bg-app-card border-app-line rounded-container w-[min(520px,94vw)] border p-5 shadow-2xl">
+		<Dialog.Positioner class="fixed inset-0 z-100 flex items-end justify-center p-3 sm:items-center sm:p-4">
+			<Dialog.Content
+				class="bg-app-card border-app-line rounded-container max-h-[88dvh] w-[min(520px,94vw)] overflow-y-auto border p-5 shadow-2xl max-sm:pr-[max(1.25rem,env(safe-area-inset-right))] max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-sm:pl-[max(1.25rem,env(safe-area-inset-left))]"
+			>
 				{#if spec}
 					<Dialog.Title
 						class="mb-2 flex items-center gap-2 text-base font-semibold {spec.danger ? 'text-error-700-300' : ''}"

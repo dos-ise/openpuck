@@ -3,6 +3,7 @@
 	import { trail } from '$lib/state/trail.svelte';
 	import InfoPopover from '$lib/components/InfoPopover.svelte';
 	import StreamPanel from './StreamPanel.svelte';
+	import { isNative } from '$lib/native/platform';
 </script>
 
 <StreamPanel id="trail" title="Loop trail" badge={`${trail.entries.length}`}>
@@ -11,8 +12,13 @@
 			Every loop-state change, timestamped.
 			<InfoPopover title="Loop-state trail">
 				Stall episodes, live wedge reports, heartbeat loss (hard wedge, USB silent), recoveries, disconnects and the
-				reset cause on reconnect — so an unattended hang is recorded even if you weren't watching. Saved in this browser
-				(localStorage): it <strong>survives page refreshes</strong> and device reboots, and clears only with the button.
+				reset cause on reconnect — so an unattended hang is recorded even if you weren't watching.
+				{#if isNative}
+					Saved on this device: it <strong>survives app restarts</strong> and device reboots, and clears only with the button.
+				{:else}
+					Saved in this browser (localStorage): it <strong>survives page refreshes</strong> and device reboots, and clears
+					only with the button.
+				{/if}
 			</InfoPopover>
 		</span>
 		<button

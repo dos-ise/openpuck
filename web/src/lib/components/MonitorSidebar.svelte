@@ -15,7 +15,9 @@
 	buried as the 4th of 12 cards. These six are the glanceable per-controller
 	readings; the deep global telemetry lives in Diagnostics.
 -->
-<aside class="border-app-line bg-app-chrome shrink-0 overflow-y-auto border-t p-3 lg:w-72 lg:border-t-0 lg:border-l">
+<aside
+	class="border-app-line bg-app-chrome max-h-72 shrink-0 overflow-y-auto border-t p-3 lg:max-h-none lg:w-72 lg:border-t-0 lg:border-l"
+>
 	<h2 class="text-app-muted mb-2 text-xs font-semibold tracking-[0.08em] uppercase">Link status</h2>
 
 	{#if !status}

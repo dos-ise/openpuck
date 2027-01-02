@@ -88,7 +88,7 @@ export const MODES: ModeDef[] = [
 		summary: 'Real PS5 console, via a P5General-class auth adapter.',
 		detail:
 			'The console only accepts a signed session, so the puck signs through a P5General-class auth adapter ' +
-			'on a host port. Like the game/clean modes this drops WebUSB, so the panel disconnects while the mode is ' +
+			'on a host port. Like the game/clean modes this drops the USB interface, so the panel disconnects while the mode is ' +
 			'active; back4 + A chords back to Steam mode.',
 		tags: ['console'],
 	},

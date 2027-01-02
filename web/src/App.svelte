@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AppBar from '$lib/components/AppBar.svelte';
 	import Rail from '$lib/components/Rail.svelte';
+	import BottomNav from '$lib/components/BottomNav.svelte';
 	import MonitorSidebar from '$lib/components/MonitorSidebar.svelte';
 	import LogPanel from '$lib/panels/LogPanel.svelte';
 	import CapturePanel from '$lib/panels/CapturePanel.svelte';
@@ -12,11 +13,22 @@
 	import Feel from '$lib/sections/Feel.svelte';
 	import Desktop from '$lib/sections/Desktop.svelte';
 	import { ui, type SectionId } from '$lib/state/ui.svelte';
+	import { onMount } from 'svelte';
 	import type { Component } from 'svelte';
 	import { bleSupported, device, supported, usbSupported } from '$lib/state/device.svelte';
 	import { pair } from '$lib/state/pair.svelte';
 	import { rf } from '$lib/state/rf.svelte';
 	import { logs } from '$lib/state/log.svelte';
+	import { panels } from '$lib/state/panels.svelte';
+	import { backStack, handleBack } from '$lib/state/back';
+	import { App as CapacitorApp } from '@capacitor/app';
+	import { Capacitor } from '@capacitor/core';
+	import { adsState } from '$lib/state/ads.svelte';
+	import { setAdsSuppressed, setAppPaused, startAds } from '$lib/native/ads';
+	import { diag } from '$lib/state/diag.svelte';
+	import { sniffer } from '$lib/state/sniffer.svelte';
+	import { fwup } from '$lib/state/fwup.svelte';
+	import { isNative } from '$lib/native/platform';
 	import BluetoothIcon from '@lucide/svelte/icons/bluetooth';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 
@@ -65,23 +77,69 @@
 	}
 	ui.listenToHash();
 
+	if (Capacitor.isNativePlatform()) {
+		void CapacitorApp.addListener('backButton', () =>
+			handleBack({
+				section: () => ui.section,
+				goOverview: () => ui.go('overview'),
+				minimize: () => void CapacitorApp.minimizeApp(),
+			}),
+		);
+		void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+			void setAppPaused(!isActive);
+		});
+	}
+
+	// The native banner sits above the WebView, so the layout keeps its height
+	// free via a CSS variable rather than an inline style on the markup.
+	$effect(() => {
+		document.documentElement.style.setProperty('--ad-banner-h', `${adsState.height}px`);
+	});
+
+	// Any surface that owns the whole screen gets the banner out of the way.
+	const adsSuppressed = $derived(
+		fwup.modal.open || panels.anyOpen || diag.capturing || (ui.section === 'sniffer' && sniffer.capturing),
+	);
+	$effect(() => {
+		void setAdsSuppressed(adsSuppressed);
+	});
+
+	// Consent + SDK init need the native banner parent view, so wait for mount.
+	onMount(() => {
+		if (Capacitor.isNativePlatform()) void startAds();
+	});
+
 	// The Firmware section is not offered over Bluetooth; leave it if the
 	// panel moves onto Bluetooth while it is showing.
 	$effect(() => {
 		if (device.hideUsbOnly && ui.section === 'firmware') ui.go('overview');
 	});
+
+	$effect(() => {
+		if (!panels.anyOpen) return;
+		return backStack.push(() => {
+			panels.closeAll();
+			return true;
+		});
+	});
 </script>
 
-<div class="bg-app-bg text-app-strong flex h-screen flex-col overflow-hidden">
+<div class="bg-app-bg text-app-strong flex h-dvh flex-col overflow-hidden">
 	<AppBar />
 
 	{#if !supported}
 		<div class="flex flex-1 items-center justify-center p-8">
 			<div class="max-w-md text-center">
-				<h1 class="mb-2 text-lg font-semibold">This browser can't talk to the puck</h1>
+				<h1 class="mb-2 text-lg font-semibold">
+					{isNative ? "This device can't talk to the puck" : "This browser can't talk to the puck"}
+				</h1>
 				<p class="text-app-muted text-sm">
-					The panel needs WebUSB or Web Bluetooth, which are available in Chrome and Edge. Firefox and Safari implement
-					neither.
+					{#if isNative}
+						USB and Bluetooth access are unavailable in this build of the app.
+					{:else}
+						The panel needs WebUSB or Web Bluetooth, which are available in Chrome and Edge. Firefox and Safari
+						implement neither.
+					{/if}
 				</p>
 			</div>
 		</div>
@@ -90,7 +148,9 @@
 			<!-- The rail stays available with no puck attached: the sniffer is a
 			     separate board and must be reachable on its own. -->
 			<Rail />
-			<main class="min-w-0 flex-1 overflow-y-auto p-3 sm:p-4">
+			<main
+				class="min-w-0 flex-1 overflow-y-auto p-3 pb-6 sm:p-4 lg:pr-[max(1rem,env(safe-area-inset-right))] lg:pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+			>
 				<div class="mx-auto max-w-[1600px]">
 					{#if device.connected || !NEEDS_PUCK.has(ui.section)}
 						<!--
@@ -137,8 +197,13 @@
 						<div class="flex flex-col items-center justify-center py-24 text-center">
 							<h1 class="mb-2 text-lg font-semibold">Connect your puck</h1>
 							<p class="text-app-muted mb-4 max-w-lg text-sm">
-								First connect uses the Chrome/Edge device picker; reconnects are automatic. If the picker is empty, quit
-								any app holding the device or replug.
+								{#if isNative}
+									Plug the puck in over USB and tap Connect; reconnects are automatic. If it does not appear, check the
+									cable or replug it.
+								{:else}
+									First connect uses the Chrome/Edge device picker; reconnects are automatic. If the picker is empty,
+									quit any app holding the device or replug.
+								{/if}
 							</p>
 							<div class="flex flex-wrap items-center justify-center gap-2">
 								{#if usbSupported}
@@ -164,12 +229,14 @@
 									until you enable <strong>Bluetooth access</strong> on the Overview page over USB once.
 								</p>
 							{/if}
-							<p class="text-app-muted mt-4 max-w-lg text-xs">
-								On Linux, a puck that stays "disconnected" after the picker is usually a udev permissions issue — see <a
-									class="text-primary-700-300 hover:underline"
-									href="./WEBUSB_LINUX.md">WEBUSB_LINUX.md</a
-								>.
-							</p>
+							{#if !isNative}
+								<p class="text-app-muted mt-4 max-w-lg text-xs">
+									On Linux, a puck that stays "disconnected" after the picker is usually a udev permissions issue — see <a
+										class="text-primary-700-300 hover:underline"
+										href="./WEBUSB_LINUX.md">WEBUSB_LINUX.md</a
+									>.
+								</p>
+							{/if}
 							{#if ui.section !== 'sniffer'}
 								<p class="text-app-muted mt-6 text-xs">
 									Using the RF sniffer instead? It's a separate board —
@@ -188,6 +255,8 @@
 		</div>
 	{/if}
 
+	<BottomNav />
+	<div class="h-[var(--ad-banner-h,0px)] shrink-0" aria-hidden="true"></div>
 	<LogPanel />
 	<CapturePanel />
 	<TrailPanel />

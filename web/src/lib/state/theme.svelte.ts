@@ -1,6 +1,8 @@
 // The original panel was dark-only. Dark stays the default -- it is what
 // OpenPuck looks like -- but the mode is now the viewer's choice.
 
+import { setBars } from '$lib/native/bars';
+
 export type Mode = 'dark' | 'light';
 
 const KEY = 'opk_theme';
@@ -24,6 +26,8 @@ class ThemeState {
 		$effect.root(() => {
 			$effect(() => {
 				document.documentElement.classList.toggle('dark', this.mode === 'dark');
+				// The Android bars follow the panel's mode, not the system day mode.
+				void setBars(this.mode);
 				try {
 					localStorage.setItem(KEY, this.mode);
 				} catch {

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The OpenPuck mark from web/public/icon.svg, glyph only on a transparent
+     canvas so it works as an adaptive-icon foreground and as the splash icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- puck ring -->
+    <path
+        android:pathData="M152,286a104,104 0 1,0 208,0a104,104 0 1,0 -208,0"
+        android:fillColor="#00000000"
+        android:strokeColor="#5bd6a0"
+        android:strokeWidth="26" />
+    <!-- inner dot -->
+    <path
+        android:pathData="M256,286m-30,0a30,30 0 1,0 60,0a30,30 0 1,0 -60,0"
+        android:fillColor="#5bd6a0" />
+    <!-- RF link arcs -->
+    <path
+        android:pathData="M150,150a150,150 0 0,1 212,0"
+        android:fillColor="#00000000"
+        android:strokeColor="#5b9bd6"
+        android:strokeWidth="24"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M196,196a86,86 0 0,1 120,0"
+        android:fillColor="#00000000"
+        android:strokeColor="#5b9bd6"
+        android:strokeWidth="24"
+        android:strokeLineCap="round" />
+</vector>

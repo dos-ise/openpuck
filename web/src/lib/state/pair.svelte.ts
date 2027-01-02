@@ -10,6 +10,7 @@
 
 import { device } from '$lib/state/device.svelte';
 import { logs } from '$lib/state/log.svelte';
+import { isNative } from '$lib/native/platform';
 import { fwup } from '$lib/state/fwup.svelte';
 import { hexDec, hexEnc } from '$lib/protocol/backup';
 import {
@@ -359,7 +360,7 @@ class PairState {
 				this.say(
 					`no bond slot answered — ${detail}. Is the puck really in Steam mode (back-4 + A)?` +
 						(device.connected && !device.isDongle
-							? ' The panel is also connected to a puck over WebUSB — try Disconnecting it first, then re-add.'
+							? ` The panel is also connected to a puck over ${isNative ? 'USB' : 'WebUSB'} — try Disconnecting it first, then re-add.`
 							: ''),
 				);
 			}
@@ -413,16 +414,16 @@ class PairState {
 	async addPuck() {
 		if (this.busy) return;
 		if (!navigator.hid) {
-			this.say('this browser has no WebHID — use Chrome or Edge');
-			logs.error('pair: this browser has no WebHID — use Chrome or Edge');
+			this.say(`this device has no ${isNative ? 'USB' : 'WebHID'} access`);
+			logs.error(`pair: this device has no ${isNative ? 'USB' : 'WebHID'} access`);
 			return;
 		}
 		let picked: HIDDevice[];
 		try {
 			picked = await navigator.hid.requestDevice({ filters: PUCK_HID_FILTERS });
 		} catch (e) {
-			this.say(`picker failed: ${(e as Error)?.message ?? e}`);
-			logs.error(`pair: puck picker failed — ${(e as Error)?.message ?? e}`);
+			this.say(`${isNative ? 'add' : 'picker'} failed: ${(e as Error)?.message ?? e}`);
+			logs.error(`pair: puck ${isNative ? 'add' : 'picker'} failed — ${(e as Error)?.message ?? e}`);
 			return;
 		}
 		if (!picked?.length) {
@@ -677,16 +678,16 @@ class PairState {
 	async addCtrl() {
 		if (this.busy) return;
 		if (!navigator.hid) {
-			this.say('this browser has no WebHID — use Chrome or Edge');
-			logs.error('pair: this browser has no WebHID — use Chrome or Edge');
+			this.say(`this device has no ${isNative ? 'USB' : 'WebHID'} access`);
+			logs.error(`pair: this device has no ${isNative ? 'USB' : 'WebHID'} access`);
 			return;
 		}
 		let picked: HIDDevice[];
 		try {
 			picked = await navigator.hid.requestDevice({ filters: CTRL_HID_FILTERS });
 		} catch (e) {
-			this.say(`picker failed: ${(e as Error)?.message ?? e}`);
-			logs.error(`pair: controller picker failed — ${(e as Error)?.message ?? e}`);
+			this.say(`${isNative ? 'add' : 'picker'} failed: ${(e as Error)?.message ?? e}`);
+			logs.error(`pair: controller ${isNative ? 'add' : 'picker'} failed — ${(e as Error)?.message ?? e}`);
 			return;
 		}
 		if (!picked?.length) {
@@ -797,7 +798,7 @@ class PairState {
 		} finally {
 			if (!reentrant) this.busy = false;
 			if (pucks || ctrls) {
-				this.say(`re-attached from browser memory: ${pucks} puck(s), ${ctrls} controller(s)`);
+				this.say(`re-attached${isNative ? '' : ' from browser memory'}: ${pucks} puck(s), ${ctrls} controller(s)`);
 				logs.info(`pair: auto-scan re-attached ${pucks} puck(s), ${ctrls} controller(s)`);
 				try {
 					await this.syncAllWireless();
@@ -1188,7 +1189,9 @@ class PairState {
 		const sorted = (a: (string | null)[]) => a.filter(Boolean).sort().join(',');
 		if (sorted(hk) !== sorted(wk)) {
 			logs.warn(
-				"pair: warning — the WebUSB bond export of the connected OpenPuck doesn't match this puck's WebHID view; re-add it (did the picker grab the other puck?)",
+				isNative
+					? "pair: warning — the USB bond export of the connected OpenPuck doesn't match this puck's USB view; re-add it (did the dialog grab the other puck?)"
+					: "pair: warning — the WebUSB bond export of the connected OpenPuck doesn't match this puck's WebHID view; re-add it (did the picker grab the other puck?)",
 			);
 			return;
 		}
@@ -1234,7 +1237,9 @@ class PairState {
 				/* interface gone */
 			}
 		}
-		logs.info('pair: reconciled slot order with the WebUSB bond export (interface order differed)');
+		logs.info(
+			`pair: reconciled slot order with the ${isNative ? 'USB' : 'WebUSB'} bond export (interface order differed)`,
+		);
 	}
 
 	// ---- clone from an official puck ----
@@ -1246,7 +1251,7 @@ class PairState {
 	 */
 	async cloneRead() {
 		if (!navigator.hid) {
-			logs.error('clone: this browser has no WebHID — use Chrome or Edge');
+			logs.error(`clone: this device has no ${isNative ? 'USB' : 'WebHID'} access`);
 			return;
 		}
 		let picked: HIDDevice[];
@@ -1255,7 +1260,7 @@ class PairState {
 				filters: [{ vendorId: VALVE_PUCK_HID.vendorId, productId: VALVE_PUCK_HID.productId }],
 			});
 		} catch (e) {
-			logs.error(`clone: picker failed — ${(e as Error)?.message ?? e}`);
+			logs.error(`clone: ${isNative ? 'add' : 'picker'} failed — ${(e as Error)?.message ?? e}`);
 			return;
 		}
 		if (!picked?.length) return;
@@ -1280,8 +1285,7 @@ class PairState {
 				}
 			}
 		}
-		const hint =
-			' — with both pucks plugged in the picker lists two identical "Steam Controller Puck" entries; read again and pick the other one.';
+		const hint = ` — with both pucks plugged in the ${isNative ? 'dialog' : 'picker'} lists two identical "Steam Controller Puck" entries; read again and pick the other one.`;
 		if (!recs.length) {
 			logs.info(
 				'clone: no controller pairings found on the selected puck' + (device.connected && !device.isDongle ? hint : ''),

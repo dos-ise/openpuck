@@ -31,6 +31,7 @@ import { logs } from '$lib/state/log.svelte';
 import { trail } from '$lib/state/trail.svelte';
 import { diag } from '$lib/state/diag.svelte';
 import { DONGLE_OP, parseDongleStatus, type DongleStatus } from '$lib/protocol/dongle';
+import { saveTextFile } from '$lib/native/files';
 
 export type ConnState = 'disconnected' | 'connecting' | 'connected' | 'lost';
 /** What the live connection runs over. */
@@ -582,11 +583,7 @@ class DeviceState {
 			const map = this.lizardLoaded && this.lizardCapable && !this.busy.lizard ? this.lizard : null;
 			const backup = buildBackup(this.lastBlob, bp, map ? ($state.snapshot(map) as typeof map) : null);
 
-			const a = document.createElement('a');
-			a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
-			a.download = backupFilename();
-			a.click();
-			URL.revokeObjectURL(a.href);
+			await saveTextFile(backupFilename(), JSON.stringify(backup, null, 2), 'application/json');
 			logs.ok(`exported backup — ${backup.bonds.filter((b) => b.used).length} bonded slot(s) + all settings`);
 		} finally {
 			this.busy.backup = false;

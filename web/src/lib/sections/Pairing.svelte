@@ -8,6 +8,7 @@
 	import Panel from '$lib/components/Panel.svelte';
 	import InfoPopover from '$lib/components/InfoPopover.svelte';
 	import ConfirmDialog, { type ConfirmSpec } from '$lib/components/ConfirmDialog.svelte';
+	import { isNative } from '$lib/native/platform';
 
 	const m = $derived(pair.model);
 	const selPk = $derived(pair.formPuck ? pair.puckById(+pair.formPuck) : undefined);
@@ -139,20 +140,24 @@
 <div class="space-y-4">
 	<Panel title="Pairing & controller management">
 		{#snippet info()}
-			<InfoPopover title="What this page can drive">
+			<InfoPopover title={isNative ? 'What this screen can drive' : 'What this page can drive'}>
 				The puck must be in <strong>Steam mode</strong> (back-4 + A gets you there). A controller already connected
 				wirelessly can be managed <em>through</em> the puck it sits on — official puck or OpenPuck — or plug it in over
 				USB instead. The command channel (feature reports on the vendor 0xFF00 collection) is byte-identical across
 				Valve puck, OpenPuck and Steam Machine receiver. ReversePuck dongles are managed in their <em>Paired pucks</em>
-				card, not here. <strong>macOS:</strong> Chrome needs
-				<em>System Settings → Privacy & Security → Input Monitoring</em> (the puck's interfaces include a keyboard; the page
-				only ever uses the vendor channel).
+				card, not here.
+				{#if !isNative}
+					<strong>macOS:</strong> Chrome needs
+					<em>System Settings → Privacy & Security → Input Monitoring</em> (the puck's interfaces include a keyboard; the
+					page only ever uses the vendor channel).
+				{/if}
 			</InfoPopover>
 		{/snippet}
 		<p class="text-app-muted text-sm">
 			Pair a Steam Controller to a <strong>Valve puck</strong>, an <strong>OpenPuck</strong>, or both — then name,
 			reorder or forget the pairings from the same screen. No Steam software required: this drives the same pairing
-			commands Steam uses, over WebHID. Devices added before a reload re-attach on their own.
+			commands Steam uses, over {isNative ? 'USB' : 'WebHID'}. Devices added before
+			{isNative ? 'closing the app' : 'a reload'} re-attach on their own.
 		</p>
 	</Panel>
 
@@ -177,19 +182,20 @@
 		{/snippet}
 		{#snippet info()}
 			<InfoPopover title="Adding pucks">
-				The browser dialog lists every plugged-in puck; Valve puck, OpenPuck and Steam Machine receiver look identical,
-				so with two pucks plugged in, pick the right one (the log tells you if you grabbed the one the panel is already
-				talking to over WebUSB).
+				{isNative ? 'The system dialog' : 'The browser dialog'} lists every plugged-in puck; Valve puck, OpenPuck and Steam
+				Machine receiver look identical, so with two pucks plugged in, pick the right one (the log tells you if you grabbed
+				the one the panel is already talking to over {isNative ? 'USB' : 'WebUSB'}).
 			</InfoPopover>
 		{/snippet}
 
 		{#if !m.pucks.length}
 			<p class="text-app-muted text-sm">
-				No pucks added yet — "Add puck…" picks a Valve puck, OpenPuck or Steam Machine receiver over WebHID. Works
-				alongside the WebUSB session.
+				No pucks added yet — "Add puck…" picks a Valve puck, OpenPuck or Steam Machine receiver over
+				{isNative ? 'USB' : 'WebHID'}. Works alongside the {isNative ? 'USB' : 'WebUSB'} session.
 				{#if device.connected && !device.isDongle}
-					The panel is talking to <strong>{device.serial || 'a puck'}</strong> over WebUSB right now — click "Add puck…" and
-					pick that same puck in the dialog; a controller connected to it wirelessly then shows up below on its own.
+					The panel is talking to <strong>{device.serial || 'a puck'}</strong> over {isNative ? 'USB' : 'WebUSB'} right now
+					— {isNative ? 'tap' : 'click'} "Add puck…" and pick that same puck in the dialog; a controller connected to it wirelessly
+					then shows up below on its own.
 				{/if}
 			</p>
 		{/if}
@@ -509,7 +515,7 @@
 		{#if viaPanel}
 			<p class="text-app-muted mt-3 text-xs">
 				This puck is reached over Bluetooth, so the pairing is written to it through the panel link. The controller
-				still needs a cable to this computer: plug it in and add it under Controllers.
+				still needs a cable to {isNative ? 'this device' : 'this computer'}: plug it in and add it under Controllers.
 			</p>
 		{/if}
 		<p class="text-app-muted mt-3 text-xs">
@@ -526,10 +532,13 @@
 				Copy the controller pairings off a Valve puck so those controllers connect to this OpenPuck with <strong
 					>no re-pairing</strong
 				>. Works with one USB port: <b>1.</b> plug in the official puck and read it, <b>2.</b> unplug it, plug in the
-				OpenPuck, Connect, and write. With both plugged in, the browser lists two identical "Steam Controller Puck"
-				entries in step 1 — pick either; if it's the OpenPuck, the panel says so and you pick the other. Existing
-				pairings and settings on the OpenPuck are kept. <b>macOS:</b> reading the official puck needs Chrome in
-				<em>System Settings → Privacy & Security → Input Monitoring</em> (restart Chrome after enabling it).
+				OpenPuck, Connect, and write. With both plugged in, the {isNative ? 'system' : 'browser'} lists two identical "Steam
+				Controller Puck" entries in step 1 — pick either; if it's the OpenPuck, the panel says so and you pick the other.
+				Existing pairings and settings on the OpenPuck are kept.
+				{#if !isNative}
+					<b>macOS:</b> reading the official puck needs Chrome in
+					<em>System Settings → Privacy & Security → Input Monitoring</em> (restart Chrome after enabling it).
+				{/if}
 			</InfoPopover>
 		{/snippet}
 		<div class="flex flex-wrap items-center gap-2">
@@ -559,7 +568,8 @@
 			{#if !pair.cloneRecs.length}
 				Nothing read yet.
 			{:else if !device.connected}
-				Holding {pair.cloneRecs.length} pairing(s) from the official puck. Unplug it, plug in the OpenPuck and click Connect.
+				Holding {pair.cloneRecs.length} pairing(s) from the official puck. Unplug it, plug in the OpenPuck and
+				{isNative ? 'tap' : 'click'} Connect.
 			{:else if device.isDongle}
 				Holding {pair.cloneRecs.length} pairing(s) — connect an OpenPuck (not a ReversePuck dongle) to write them.
 			{:else}

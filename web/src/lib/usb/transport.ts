@@ -6,6 +6,7 @@
 // says otherwise.
 
 import { parseAck, type FwupAck } from '$lib/protocol/firmware';
+import { isNative } from '$lib/native/platform';
 
 /**
  * Every VID an OpenPuck can enumerate under. The picker and auto-reconnect can
@@ -121,7 +122,11 @@ export class Transport implements PuckTransport {
 	/** Manual connect: shows the Chrome picker, needed once to authorize the device. */
 	async connect(): Promise<boolean> {
 		if (typeof navigator === 'undefined' || !navigator.usb) {
-			this.log.error('this browser has no WebUSB — use Chrome or Edge, or connect over Bluetooth');
+			this.log.error(
+				isNative
+					? 'this device has no USB access — connect over Bluetooth instead'
+					: 'this browser has no WebUSB — use Chrome or Edge, or connect over Bluetooth',
+			);
 			return false;
 		}
 		try {
@@ -176,7 +181,9 @@ export class Transport implements PuckTransport {
 			}
 			if (!found) {
 				this.log.error(
-					'no WebUSB bulk vendor interface — reflash firmware with WebUSB enabled, or another app may be holding the device',
+					isNative
+						? 'no USB bulk vendor interface — reflash firmware with USB enabled, or another app may be holding the device'
+						: 'no WebUSB bulk vendor interface — reflash firmware with WebUSB enabled, or another app may be holding the device',
 				);
 				this.dev = null;
 				return false;

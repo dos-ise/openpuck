@@ -16,6 +16,7 @@ import {
 	type SnifferStatus,
 } from '$lib/protocol/sniffer';
 import { logs } from '$lib/state/log.svelte';
+import { saveTextFile } from '$lib/native/files';
 
 /** Frames retained for re-filtering. The capture record is separate and uncapped. */
 const FRAMEBUF = 8000;
@@ -69,7 +70,7 @@ class SnifferState {
 				}
 			}
 			if (!found) {
-				logs.error('no WebUSB bulk interface — is this the sniffer board (OpenPuck Sniffer)?');
+				logs.error('no USB bulk interface — is this the sniffer board (OpenPuck Sniffer)?');
 				this.dev = null;
 				return;
 			}
@@ -200,11 +201,7 @@ class SnifferState {
 	}
 
 	private download(name: string, text: string, type: string) {
-		const a = document.createElement('a');
-		a.href = URL.createObjectURL(new Blob([text], { type }));
-		a.download = name;
-		a.click();
-		URL.revokeObjectURL(a.href);
+		void saveTextFile(name, text, type);
 	}
 
 	downloadJson() {

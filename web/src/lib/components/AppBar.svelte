@@ -7,7 +7,6 @@
 	import EraserIcon from '@lucide/svelte/icons/eraser';
 	import HardDriveDownloadIcon from '@lucide/svelte/icons/hard-drive-download';
 	import HistoryIcon from '@lucide/svelte/icons/history';
-	import MenuIcon from '@lucide/svelte/icons/menu';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import PanelsTopLeftIcon from '@lucide/svelte/icons/panels-top-left';
 	import PlugZapIcon from '@lucide/svelte/icons/plug-zap';
@@ -17,11 +16,12 @@
 	import { Menu, Portal } from '@skeletonlabs/skeleton-svelte';
 	import type { Component } from 'svelte';
 	import { bleSupported, device, usbSupported } from '$lib/state/device.svelte';
-	import { sectionsFor, ui } from '$lib/state/ui.svelte';
+	import { ui } from '$lib/state/ui.svelte';
 	import { panels, type PanelId } from '$lib/state/panels.svelte';
 	import { theme } from '$lib/state/theme.svelte';
 	import { DEBUG_CDC_FIELD, FACTORY_ERASE_CMD, OP, WIPE_BOARD_CMD } from '$lib/protocol/fields';
 	import { logs } from '$lib/state/log.svelte';
+	import { isNative } from '$lib/native/platform';
 	import ConfirmDialog, { type ConfirmSpec } from '$lib/components/ConfirmDialog.svelte';
 
 	const status = $derived(device.status);
@@ -55,8 +55,8 @@
 			icon: TerminalIcon,
 			title: 'Reboot with the CDC serial console?',
 			body: [
-				'The puck reboots and comes back with a serial port (115200 baud) instead of WebUSB — this panel will disconnect and NOT reconnect until the next reboot.',
-				'Connect a serial monitor to capture logs, then replug (or reboot) to return to normal WebUSB mode. The debug console auto-reverts after one boot.',
+				`The puck reboots and comes back with a serial port (115200 baud) instead of ${isNative ? 'USB' : 'WebUSB'} — this panel will disconnect and NOT reconnect until the next reboot.`,
+				`Connect a serial monitor to capture logs, then replug (or reboot) to return to normal ${isNative ? 'USB' : 'WebUSB'} mode. The debug console auto-reverts after one boot.`,
 			],
 			confirmLabel: 'Reboot',
 			run: async () => {
@@ -83,7 +83,11 @@
 			label: 'UF2 DFU',
 			icon: HardDriveDownloadIcon,
 			title: 'Reboot into the UF2 bootloader?',
-			body: ['The puck will disconnect and mount as a USB drive. Drag the .uf2 file onto it to flash.'],
+			body: [
+				isNative
+					? 'The puck will disconnect and mount as a USB drive. Copy a .uf2 file onto it to flash.'
+					: 'The puck will disconnect and mount as a USB drive. Drag the .uf2 file onto it to flash.',
+			],
 			confirmLabel: 'Reboot',
 			run: async () => {
 				await device.sendRaw([OP.dfuUf2]);
@@ -160,35 +164,8 @@
 </script>
 
 <header
-	class="border-app-line bg-app-chrome flex shrink-0 items-center gap-2 overflow-x-auto border-b px-3 py-2 whitespace-nowrap sm:gap-3 sm:px-4"
+	class="border-app-line bg-app-chrome flex shrink-0 items-center gap-1.5 overflow-x-auto border-b py-2 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.5rem,env(safe-area-inset-top))] whitespace-nowrap sm:gap-3 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]"
 >
-	<!-- Below lg the layout stacks and the rail is hidden, so navigation lives
-	     here instead. -->
-	<Menu>
-		<Menu.Trigger class="btn preset-tonal-surface flex items-center gap-1 px-2 text-sm lg:hidden" aria-label="Sections">
-			<MenuIcon size={16} />
-			<ChevronDownIcon size={12} />
-		</Menu.Trigger>
-		<Portal>
-			<Menu.Positioner class="z-50">
-				<Menu.Content class="bg-app-card border-app-line rounded-container min-w-44 border p-1 shadow-xl">
-					{#each sectionsFor(device) as x (x.id)}
-						{@const Icon = x.icon}
-						<Menu.Item
-							value={x.id}
-							onclick={() => ui.go(x.id)}
-							class="rounded-base hover:bg-app-hover flex cursor-pointer items-center gap-2 px-2.5 py-1.5 text-sm
-								{ui.section === x.id ? 'text-primary-700-300' : ''}"
-						>
-							<Icon size={15} />
-							{x.label}
-						</Menu.Item>
-					{/each}
-				</Menu.Content>
-			</Menu.Positioner>
-		</Portal>
-	</Menu>
-
 	<span class="shrink-0 font-bold tracking-tight">OpenPuck</span>
 
 	{#if device.demo}
@@ -221,7 +198,7 @@
 	<div class="flex-1"></div>
 
 	<Menu>
-		<Menu.Trigger class="btn preset-tonal-surface flex items-center gap-1.5 text-sm" aria-label="Panels">
+		<Menu.Trigger class="btn preset-tonal-surface hidden items-center gap-1.5 text-sm lg:flex" aria-label="Panels">
 			<PanelsTopLeftIcon size={15} />
 			<span class="hidden lg:inline">Panels</span>
 			<ChevronDownIcon size={13} />
@@ -249,7 +226,7 @@
 	<button
 		type="button"
 		onclick={() => theme.toggle()}
-		class="btn preset-tonal-surface text-sm"
+		class="btn preset-tonal-surface hidden text-sm lg:inline-flex"
 		aria-label="Toggle colour scheme"
 		title="Toggle light / dark"
 	>
@@ -265,7 +242,7 @@
 		<button
 			type="button"
 			onclick={() => (ui.beta = !ui.beta)}
-			class="btn text-sm {ui.beta ? 'preset-filled-warning-500' : 'preset-tonal-warning'}"
+			class="btn hidden text-sm sm:inline-flex {ui.beta ? 'preset-filled-warning-500' : 'preset-tonal-warning'}"
 		>
 			Beta {ui.beta ? 'on' : ''}
 		</button>
@@ -275,7 +252,7 @@
 	     here (and one back from that page) is the only path between them. -->
 	<a
 		href="./legacy.html"
-		class="btn preset-tonal-surface flex items-center gap-1.5 text-sm"
+		class="btn preset-tonal-surface hidden items-center gap-1.5 text-sm lg:inline-flex"
 		title="Open the previous hand-written panel"
 	>
 		<HistoryIcon size={15} />
@@ -305,7 +282,7 @@
 		>
 			<UsbIcon size={15} />
 			<span class="hidden lg:inline">Device</span>
-			<ChevronDownIcon size={13} />
+			<ChevronDownIcon size={13} class="hidden sm:block" />
 		</Menu.Trigger>
 		<Portal>
 			<Menu.Positioner class="z-50">

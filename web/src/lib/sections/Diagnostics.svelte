@@ -15,6 +15,8 @@
 	import Toggle from '$lib/components/Toggle.svelte';
 	import ConfirmDialog, { type ConfirmSpec } from '$lib/components/ConfirmDialog.svelte';
 	import InfoPopover from '$lib/components/InfoPopover.svelte';
+	import { saveTextFile } from '$lib/native/files';
+	import { isNative } from '$lib/native/platform';
 
 	const status = $derived(device.status);
 	const hex = (v: number) => '0x' + v.toString(16).padStart(8, '0');
@@ -46,11 +48,7 @@
 	}
 
 	function downloadCsv() {
-		const a = document.createElement('a');
-		a.href = URL.createObjectURL(new Blob([diag.hangCsv], { type: 'text/csv' }));
-		a.download = 'openpuck-hang-log.csv';
-		a.click();
-		URL.revokeObjectURL(a.href);
+		void saveTextFile('openpuck-hang-log.csv', diag.hangCsv, 'text/csv');
 	}
 
 	// Least-ever free stack on the usbd task. Low means overflow risk; the old
@@ -154,7 +152,7 @@
 			<div class="flex flex-wrap items-center gap-3">
 				<button
 					type="button"
-					class="btn preset-tonal-surface btn-sm w-44 shrink-0"
+					class="btn preset-tonal-surface btn-sm w-full shrink-0 sm:w-44"
 					disabled={!device.connected}
 					onclick={async () => {
 						await device.sendRaw([OP.controllerOff]);
@@ -187,7 +185,7 @@
 				<div class="flex flex-wrap items-center gap-3">
 					<button
 						type="button"
-						class="btn preset-tonal-surface btn-sm w-44 shrink-0"
+						class="btn preset-tonal-surface btn-sm w-full shrink-0 sm:w-44"
 						disabled={!device.connected}
 						onclick={async () => {
 							await device.sendRaw([OP.hapticClear]);
@@ -204,15 +202,17 @@
 				<div class="flex flex-wrap items-center gap-3">
 					<button
 						type="button"
-						class="btn btn-sm w-44 shrink-0 {diag.stabArmed ? 'preset-filled-warning-500' : 'preset-tonal-surface'}"
+						class="btn btn-sm w-full shrink-0 sm:w-44 {diag.stabArmed
+							? 'preset-filled-warning-500'
+							: 'preset-tonal-surface'}"
 						disabled={!device.connected}
 						onclick={() => diag.toggleStability()}
 					>
 						{diag.stabArmed ? 'Stop stability test' : 'Test stability'}
 					</button>
 					<span class="text-app-muted flex-1 text-xs">
-						Buzzes the controllers every 10 s (keeps them awake) and times how long the puck stays up. Runs are kept in
-						this tab; a refresh clears them.
+						Buzzes the controllers every 10 s (keeps them awake) and times how long the puck stays up. Runs are kept
+						{isNative ? 'until the app restarts' : 'in this tab; a refresh clears them'}.
 					</span>
 				</div>
 				{#if diag.stabRuns.length}
@@ -271,7 +271,7 @@
 					</button>
 				</div>
 
-				<div class="mt-3 overflow-x-auto">
+				<div class="mt-3 hidden overflow-x-auto lg:block">
 					<table class="w-full text-xs">
 						<thead>
 							<tr class="text-app-muted border-app-line border-b text-left">
@@ -338,13 +338,87 @@
 					</table>
 				</div>
 
+				<div class="mt-3 space-y-2 lg:hidden">
+					{#each rfStatus.channels as c (c.channel)}
+						<div class="bg-app-well border-app-line rounded-base border p-3 text-xs">
+							<div class="flex flex-wrap items-center gap-1.5">
+								<span class="text-sm font-semibold">Ch {c.channel}</span>
+								<span class="text-app-muted tabular-nums">{2400 + c.channel} MHz</span>
+								{#if c.channel === rfStatus.current}
+									<span class="bg-success-100-900 text-success-700-300 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+										>active</span
+									>
+								{/if}
+								{#if c.channel === (rf.hopTarget || rfStatus.target)}
+									<span class="bg-primary-500/15 text-primary-700-300 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+										>target</span
+									>
+								{/if}
+							</div>
+							<p class="text-app-muted mt-1">{RF_DESIG[c.designation] ?? `state ${c.designation}`}</p>
+							<dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Worst</dt>
+									<dd class="tabular-nums">{c.trials ? `${c.worstPct}%` : '—'}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Mean</dt>
+									<dd class="tabular-nums">{c.trials ? `${c.meanPct}%` : '—'}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Confidence</dt>
+									<dd class="tabular-nums">{c.trials ? c.confidence : '—'}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Trials</dt>
+									<dd class="tabular-nums">{c.trials}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Penalty</dt>
+									<dd class="tabular-nums">{c.trials ? c.penalty : '—'}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Ambient</dt>
+									<dd class="tabular-nums">{c.ambientRssi ? `-${c.ambientRssi} dBm` : '—'}</dd>
+								</div>
+								<div class="flex justify-between gap-2">
+									<dt class="text-app-muted">Recent</dt>
+									<dd class="tabular-nums">{c.recentOrder || '—'}</dd>
+								</div>
+							</dl>
+							<div class="mt-3 flex gap-2">
+								<button
+									type="button"
+									class="btn preset-tonal-surface btn-sm flex-1 px-2 text-[11px]"
+									disabled={rf.hopDisabledFor(c.channel)}
+									onclick={() => void rf.hop(c.channel)}
+								>
+									{c.channel === rfStatus.current ? 'Active' : 'Hop'}
+								</button>
+								<button
+									type="button"
+									class="btn preset-tonal-surface btn-sm flex-1 px-2 text-[11px]"
+									disabled={rf.startupDisabledFor(c.channel)}
+									title="Use this channel on the next boot. This does not mark the channel good."
+									onclick={() => void rf.startup(c.channel)}
+								>
+									{c.channel === rfStatus.startup ? 'Startup ✓' : 'Startup'}
+								</button>
+							</div>
+						</div>
+					{/each}
+				</div>
+
 				<!-- Ambient peaks per channel; the legacy bar scale maps -35..-93 dBm
 				     onto 6..58 px. -->
-				<div class="border-app-line bg-app-well mt-3 flex items-end gap-1 rounded-base border p-2" style="height: 92px">
+				<div
+					class="border-app-line bg-app-well mt-3 flex items-end gap-0.5 rounded-base border p-2 sm:gap-1"
+					style="height: 92px"
+				>
 					{#each rfStatus.channels as c (c.channel)}
 						{@const h = c.ambientRssi ? Math.max(6, Math.min(58, (c.ambientRssi - 35) * 1.15)) : 4}
 						<div
-							class="flex min-w-[18px] flex-1 flex-col items-center justify-end"
+							class="flex min-w-0 flex-1 flex-col items-center justify-end"
 							title={c.ambientRssi
 								? `Ch ${c.channel}: ambient peak -${c.ambientRssi} dBm`
 								: `Ch ${c.channel}: no ambient sample`}
@@ -369,9 +443,10 @@
 			{#snippet info()}
 				<InfoPopover title="Hang log">
 					One row per reset: uptime before it, reason, the stuck loop stage and captured PC (when the watchdog ISR could
-					run), and usbd stack free. Accumulates across resets in this tab — a page refresh clears it. Pair with <em
-						>Test stability</em
-					> for unattended runs.
+					run), and usbd stack free. Accumulates across resets
+					{isNative ? 'until the app restarts' : 'in this tab — a page refresh clears it'}. Pair with
+					<em>Test stability</em>
+					for unattended runs.
 				</InfoPopover>
 			{/snippet}
 			{#snippet actions()}
@@ -396,7 +471,7 @@
 			{#if !diag.hangLog.length}
 				<p class="text-app-muted text-sm">No resets logged yet.</p>
 			{:else}
-				<div class="overflow-x-auto">
+				<div class="hidden overflow-x-auto sm:block">
 					<table class="w-full text-left font-mono text-xs">
 						<thead class="text-app-faint border-app-line border-b">
 							<tr>
@@ -422,6 +497,22 @@
 						</tbody>
 					</table>
 				</div>
+				<ul class="space-y-2 sm:hidden">
+					{#each diag.hangLog as r, i (i)}
+						<li class="bg-app-well border-app-line rounded-base border p-2.5 font-mono text-xs">
+							<div class="flex items-center justify-between gap-2">
+								<span class="font-semibold">{r.reason}</span>
+								<span class="text-app-muted">{r.time}</span>
+							</div>
+							<div class="text-app-muted mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5">
+								<span>Uptime: {r.uptime != null ? fmtDuration(r.uptime) : '—'}</span>
+								<span>Stage: {r.stage || '—'}</span>
+								<span>PC: {r.pc || '—'}</span>
+								<span>usbd: {r.usbd ?? '—'}</span>
+							</div>
+						</li>
+					{/each}
+				</ul>
 			{/if}
 		</Panel>
 

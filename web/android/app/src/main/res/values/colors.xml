@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Panel chrome in dark mode. -->
+    <color name="app_bg_dark">#10131d</color>
+    <!-- PWA icon background. -->
+    <color name="splash_background">#11131a</color>
+</resources>

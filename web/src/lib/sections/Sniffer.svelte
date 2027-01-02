@@ -241,7 +241,7 @@
 			/>
 		</div>
 
-		<div class="overflow-x-auto">
+		<div class="hidden overflow-x-auto sm:block">
 			<table class="w-full text-left font-mono text-[11px]">
 				<thead class="text-app-faint border-app-line border-b">
 					<tr>
@@ -267,11 +267,35 @@
 					{/each}
 				</tbody>
 			</table>
-			{#if !sniffer.rows.length}
-				<p class="text-app-muted py-6 text-center text-sm">
-					{sniffer.connected ? 'No frames match the current filters.' : 'Connect the sniffer board to start.'}
-				</p>
-			{/if}
 		</div>
+
+		<ul class="space-y-1.5 sm:hidden">
+			{#each sniffer.rows as e (e.seq)}
+				<li
+					class="bg-app-well border-app-line rounded-base border p-2.5 font-mono text-[11px]"
+					class:opacity-60={!e.crc}
+				>
+					<div class="flex items-center justify-between gap-2">
+						<span class="font-semibold">#{e.seq} {e.op}</span>
+						<span class={e.dir === 'P→C' ? 'text-primary-700-300' : 'text-secondary-700-300'}>{e.dir}</span>
+					</div>
+					<div class="text-app-muted mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5">
+						<span class="tabular-nums">{e.ms.toFixed(1)} ms</span>
+						<span class="tabular-nums">ch {e.ch}</span>
+						<span class="tabular-nums">pipe {e.pipe}</span>
+						<span class="tabular-nums">{e.rssi} dBm</span>
+						<span class="tabular-nums">len {e.len}</span>
+						<span class:text-error-700-300={!e.crc} class="font-semibold">{e.crc ? 'crc ok' : 'CRC BAD'}</span>
+					</div>
+					<p class="text-app-muted mt-1 break-all">{e.raw}</p>
+				</li>
+			{/each}
+		</ul>
+
+		{#if !sniffer.rows.length}
+			<p class="text-app-muted py-6 text-center text-sm">
+				{sniffer.connected ? 'No frames match the current filters.' : 'Connect the sniffer board to start.'}
+			</p>
+		{/if}
 	</Panel>
 </div>

@@ -11,6 +11,7 @@
 	import InfoPopover from '$lib/components/InfoPopover.svelte';
 	import GateBadge from '$lib/components/GateBadge.svelte';
 	import Toggle from '$lib/components/Toggle.svelte';
+	import { isNative } from '$lib/native/platform';
 	import { FIELD } from '$lib/protocol/fields';
 
 	const status = $derived(device.status);
@@ -32,7 +33,7 @@
 			confirming = {
 				title: 'Turn on Bluetooth access?',
 				body: [
-					'The puck will advertise over Bluetooth LE and accept this panel from any nearby browser — no cable, and no pairing or password.',
+					`The puck will advertise over Bluetooth LE and accept this panel from ${isNative ? 'any nearby device' : 'any nearby browser'} — no cable, and no pairing or password.`,
 					'Anyone in radio range (roughly the same room) can then change settings, switch modes and export the controller pairings. Leave it off where that matters.',
 					'Firmware updates, DFU and erase stay USB-only.',
 				],
@@ -117,10 +118,11 @@
 		<Panel title="Bluetooth access">
 			{#snippet info()}
 				<InfoPopover title="Bluetooth access">
-					Lets this panel reach the puck over Bluetooth LE — from a laptop or an Android phone — while it stays plugged
-					into a console or dock. Controllers keep working while you are connected: the puck fits their radio polls
-					between the Bluetooth packets. The link has no pairing or encryption, so it is off by default. Not available
-					in Joy-Con 2 mode, which uses the Bluetooth radio itself.
+					Lets this panel reach the puck over Bluetooth LE — from {isNative
+						? 'another phone or tablet'
+						: 'a laptop or an Android phone'} — while it stays plugged into a console or dock. Controllers keep working while
+					you are connected: the puck fits their radio polls between the Bluetooth packets. The link has no pairing or encryption,
+					so it is off by default. Not available in Joy-Con 2 mode, which uses the Bluetooth radio itself.
 				</InfoPopover>
 			{/snippet}
 			{#snippet actions()}

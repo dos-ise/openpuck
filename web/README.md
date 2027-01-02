@@ -25,18 +25,133 @@ No hardware? `?fixture=true` renders the whole panel against a recorded status
 blob, and `?fixture=dongle` renders the ReversePuck layout. Both label
 themselves "demo data" so recorded values are never mistaken for a real puck.
 
-| Command          | What it does                                 |
-| ---------------- | -------------------------------------------- |
-| `npm run dev`    | Dev server with hot reload                   |
-| `npm run build`  | Regenerate `../docs/`                        |
-| `npm test`       | Run the protocol decoder tests               |
-| `npm run check`  | Type-check (`svelte-check`)                  |
-| `npm run format` | Format everything (prettier)                 |
-| `npm run theme`  | Regenerate the colour theme from its palette |
+| Command                | What it does                                        |
+| ---------------------- | --------------------------------------------------- |
+| `npm run dev`          | Dev server with hot reload                          |
+| `npm run build`        | Regenerate `../docs/`                               |
+| `npm test`             | Run the protocol decoder tests                      |
+| `npm run check`        | Type-check (`svelte-check`)                         |
+| `npm run format`       | Format everything (prettier)                        |
+| `npm run theme`        | Regenerate the colour theme from its palette        |
+| `npm run build:native` | Build into `dist/` for the Capacitor shell (no PWA) |
+| `npm run cap:sync`     | Build native bundle and sync it into `android/`     |
+| `npm run cap:open`     | Open `android/` in Android Studio                   |
 
 Before pushing: `npm test && npm run check && npm run format:check`, then
 `npm run build` and commit the regenerated `docs/` in the same commit. CI checks
 all of that, including that `docs/` matches the sources.
+
+### Android app (Capacitor)
+
+The Android app wraps this panel in a Capacitor WebView so it works offline and
+can replace the browser-only WebUSB/Web Bluetooth APIs with native bridges (see
+`src/lib/native/`). The first time you need the platform:
+
+```sh
+npm run build:native
+npx cap add android
+```
+
+After changing anything under `src/`, run `npm run cap:sync` and build the APK
+in Android Studio (`npm run cap:open`) or with `./gradlew assembleDebug` from
+`android/`. A local APK build needs JDK 21 (Capacitor 8 compiles with source
+release 21) and Android SDK platform 36; neither is required for the web panel
+itself. `variables.gradle` pins build-tools 37.0.0 because AGP's default 35.0.0
+is not installed alongside platform 36 on every machine. The `android/` project is generated and
+checked in, so the app can be built without re-running `cap add`.
+
+**USB bridge (Phase 2).** The WebView has no WebUSB, so
+`android/app/src/main/java/io/github/dosise/openpuck/UsbBridgePlugin.java`
+exposes Android's `UsbManager` as a Capacitor plugin and
+`src/lib/native/usb.ts` installs a `navigator.usb` shim in front of it (the
+panel's `transport.ts` and sniffer are unchanged). Connecting pops Android's
+USB permission prompt the first time per attachment; `res/xml/device_filter.xml`
+lets a plugged-in puck launch the app. The plugin forces the kernel driver off
+the vendor interface (`claimInterface(iface, true)`) so CDC/HID drivers cannot
+hold it. Anything the shim exposes must keep the shapes `transport.ts` relies
+on: `transferIn` returns a `DataView` whose buffer is exactly the received
+bytes, and `disconnect` events carry the same device object the transport
+holds.
+
+**Bluetooth bridge (Phase 3).** `BleBridgePlugin.java` wraps Android's BLE
+stack behind the same Web Bluetooth surface as `UsbBridgePlugin`, and
+`src/lib/native/bluetooth.ts` installs the `navigator.bluetooth` shim.
+Android prompts for Bluetooth scan/connect permission on first use (API 31+;
+older versions get install-time permissions). The native side owns scanning,
+the GATT connection and characteristic I/O — GATT operations are serialised
+and time out after 3 s. The puck's BLE console must be enabled once over USB
+(field 105 on the Overview tab) before it advertises the
+`b6f40001-…` service. Multiple pucks produce a native device picker.
+Notifications arrive as exact-size `DataView`s and a dropped link fires
+`gattserverdisconnected` on the same device wrapper so the transport's
+reconnect loop reuses it.
+
+**HID bridge (Phase 4).** `HidBridgePlugin.java` exposes the puck's USB HID
+interfaces as WebHID behind `src/lib/native/hid.ts` (`navigator.hid`), which is
+what the Pairing tab's bond/clone engine talks to. As in Chrome, one HID
+interface is one `HIDDevice` with a `deviceId` of `<usb-device>#<iface>`; the
+`collections` come from parsing each interface's HID report descriptor, which
+the plugin reads after claiming the interface (a class control transfer
+otherwise races the kernel HID driver). Feature reports are class control
+transfers: SET sends the 63-byte frame without a report-id prefix, GET returns
+the 64-byte transfer including the report id at index 0 — the shape `feQuery`
+expects. A stalled GET is a plain rejection (the engine keeps polling), while a
+detach rejects with "HID device disconnected" so the engine drops the device.
+The shim keeps its device wrappers across unplug so identity checks survive a
+re-plug.
+
+**Native ergonomics (Phase 5).** Android's back gesture walks the same
+`backStack` (`src/lib/state/back.ts`) that closes open sheets, dialogs and
+panels first, then returns to Overview, and only minimizes the app from
+Overview instead of killing it. Exports go through `FileSharePlugin` and
+`src/lib/native/files.ts`: on Android the user picks a destination with the
+system document picker (`ACTION_CREATE_DOCUMENT`), on the web it stays a plain
+blob download. `BarsPlugin` and `src/lib/native/bars.ts` paint the status and
+navigation bars with `--color-app-chrome` and flip the icon polarity with the
+panel's theme, so the bars match the header in both modes; the plugin re-applies
+its colour after a configuration change because the SystemBars plugin resets it
+from the system day mode. The launcher icon and splash screen come from
+`web/public/icon.svg`: the adaptive foreground is `res/drawable/ic_openpuck_logo.xml`
+and the legacy PNGs are rasterised by `python tools/gen-android-icons.py`.
+
+**AdMob banner + UMP consent (Phase 6).** `src/lib/native/ads.ts` is the only
+module that touches ads: it asks Google's UMP SDK for consent (showing the
+GDPR form when one is published in the AdMob console), initialises the SDK and
+shows an adaptive banner at the bottom. The banner is a native view above the
+WebView, so `adsState.height` (dp from the plugin, which is already CSS px)
+drives a spacer under `BottomNav` and the banner is hidden
+while the firmware modal, a floating panel, capture or a sniffer capture owns
+the screen, and paused with the activity. The real app ID lives in
+`res/values/strings.xml` and the real banner unit in `ads.ts`; debug APKs ask
+`BuildInfo.isDebug()` and stay on Google's demo unit, so only a release build
+serves live ads.
+The web/PWA build aliases the plugin to `src/lib/native/admob-stub.ts` in
+`vite.config.ts` so `docs/` and its service worker stay free of ad code. When
+UMP requires it, the More sheet shows a **Privacy options** entry that reopens
+the consent form. Every ads decision (consent status, SDK init, banner load or
+failure with its AdMob error code) is written to the in-app Logs panel, so a
+release tester can report where the banner stopped without adb.
+
+**Play Store release (Phase 7).** The Android app ID is
+`io.github.dosise.openpuck` (Java package `io.github.dosise.openpuck`,
+`applicationId` and `appId` in `capacitor.config.ts` all match — changing it
+later breaks every installed app's identity). Release builds are signed from
+`web/android/keystore.properties` when present (`storeFile`, `storePassword`,
+`keyAlias`, `keyPassword`); both the keystore and that file are gitignored, and
+without them `bundleRelease` produces an unsigned bundle so CI stays secret-free.
+Build the store artifact with `./gradlew bundleRelease` from `web/android/`
+(after `npm run cap:sync`); the result is
+`android/app/build/outputs/bundle/release/app-release.aab`. `versionCode` /
+`versionName` live in `app/build.gradle` and must be bumped for every upload.
+The listing assets live in `android/play-assets/` — the 1024x500 feature
+graphic and the opaque 512x512 store icon both come from
+`python tools/gen-play-assets.py`; the two phone screenshots (`screenshot-1-overview.png`,
+`screenshot-2-modes.png`, 1200x2000) were captured from the debug build in `?fixture=true`
+mode with the demo banner hidden, so no real puck or ad is shown. The privacy policy
+and `app-ads.txt` (required for AdMob verification) are published from the
+`gh-pages` branch of this fork at
+`https://dos-ise.github.io/openpuck/privacy.html` and
+`https://dos-ise.github.io/openpuck/app-ads.txt`.
 
 > **If a section goes blank while developing**, restart the dev server before
 > suspecting your code. A stale hot-reload state can blank a section with no
@@ -249,8 +364,8 @@ common path, or `LAZY` if it is large and rarely opened.
 
 ## Testing
 
-`npm test` runs Vitest over the protocol layer — 116 tests, no browser and no
-hardware. Everything touching real bytes should have one: a firmware bug found
+`npm test` runs Vitest over the protocol layer and the native USB/BLE/HID shims —
+224 tests, no browser and no hardware. Everything touching real bytes should have one: a firmware bug found
 by a test is far cheaper than one found by a bricked puck.
 
 The layers above are not unit-tested. They need a real device, and

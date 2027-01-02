@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Decimal vendor IDs matching USB_FILTERS in src/lib/usb/transport.ts:
+         0x28de Valve, 0x045e Microsoft, 0x057e Nintendo, 0x0f0d Hori,
+         0x054c Sony, 0x1209 pid.codes, 0x2e8a Raspberry Pi. -->
+    <usb-device vendor-id="10462" />
+    <usb-device vendor-id="1118" />
+    <usb-device vendor-id="1406" />
+    <usb-device vendor-id="3853" />
+    <usb-device vendor-id="1356" />
+    <usb-device vendor-id="4617" />
+    <usb-device vendor-id="11914" />
+</resources>
