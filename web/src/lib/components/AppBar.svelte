@@ -21,6 +21,7 @@
 	import { theme } from '$lib/state/theme.svelte';
 	import { DEBUG_CDC_FIELD, FACTORY_ERASE_CMD, OP, WIPE_BOARD_CMD } from '$lib/protocol/fields';
 	import { logs } from '$lib/state/log.svelte';
+	import { isNative } from '$lib/native/platform';
 	import ConfirmDialog, { type ConfirmSpec } from '$lib/components/ConfirmDialog.svelte';
 
 	const status = $derived(device.status);
@@ -54,8 +55,8 @@
 			icon: TerminalIcon,
 			title: 'Reboot with the CDC serial console?',
 			body: [
-				'The puck reboots and comes back with a serial port (115200 baud) instead of WebUSB — this panel will disconnect and NOT reconnect until the next reboot.',
-				'Connect a serial monitor to capture logs, then replug (or reboot) to return to normal WebUSB mode. The debug console auto-reverts after one boot.',
+				`The puck reboots and comes back with a serial port (115200 baud) instead of ${isNative ? 'USB' : 'WebUSB'} — this panel will disconnect and NOT reconnect until the next reboot.`,
+				`Connect a serial monitor to capture logs, then replug (or reboot) to return to normal ${isNative ? 'USB' : 'WebUSB'} mode. The debug console auto-reverts after one boot.`,
 			],
 			confirmLabel: 'Reboot',
 			run: async () => {
@@ -82,7 +83,11 @@
 			label: 'UF2 DFU',
 			icon: HardDriveDownloadIcon,
 			title: 'Reboot into the UF2 bootloader?',
-			body: ['The puck will disconnect and mount as a USB drive. Drag the .uf2 file onto it to flash.'],
+			body: [
+				isNative
+					? 'The puck will disconnect and mount as a USB drive. Copy a .uf2 file onto it to flash.'
+					: 'The puck will disconnect and mount as a USB drive. Drag the .uf2 file onto it to flash.',
+			],
 			confirmLabel: 'Reboot',
 			run: async () => {
 				await device.sendRaw([OP.dfuUf2]);
@@ -159,7 +164,7 @@
 </script>
 
 <header
-	class="border-app-line bg-app-chrome flex shrink-0 items-center gap-2 overflow-x-auto border-b py-2 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.5rem,env(safe-area-inset-top))] whitespace-nowrap sm:gap-3 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]"
+	class="border-app-line bg-app-chrome flex shrink-0 items-center gap-1.5 overflow-x-auto border-b py-2 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.5rem,env(safe-area-inset-top))] whitespace-nowrap sm:gap-3 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]"
 >
 	<span class="shrink-0 font-bold tracking-tight">OpenPuck</span>
 
@@ -277,7 +282,7 @@
 		>
 			<UsbIcon size={15} />
 			<span class="hidden lg:inline">Device</span>
-			<ChevronDownIcon size={13} />
+			<ChevronDownIcon size={13} class="hidden sm:block" />
 		</Menu.Trigger>
 		<Portal>
 			<Menu.Positioner class="z-50">

@@ -36,7 +36,7 @@
 	<Portal>
 		<Popover.Positioner class="z-50">
 			<Popover.Content
-				class="bg-app-card border-app-line rounded-container max-w-sm border p-3 text-[13px] leading-relaxed shadow-xl"
+				class="bg-app-card border-app-line rounded-container max-w-[min(24rem,calc(100vw-1.5rem))] border p-3 text-[13px] leading-relaxed shadow-xl"
 			>
 				{#if title}
 					<div class="mb-1 text-xs font-semibold tracking-wide uppercase">{title}</div>

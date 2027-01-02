@@ -413,8 +413,8 @@ class PairState {
 	async addPuck() {
 		if (this.busy) return;
 		if (!navigator.hid) {
-			this.say('this browser has no WebHID — use Chrome or Edge');
-			logs.error('pair: this browser has no WebHID — use Chrome or Edge');
+			this.say('this device has no WebHID access');
+			logs.error('pair: this device has no WebHID access');
 			return;
 		}
 		let picked: HIDDevice[];
@@ -677,8 +677,8 @@ class PairState {
 	async addCtrl() {
 		if (this.busy) return;
 		if (!navigator.hid) {
-			this.say('this browser has no WebHID — use Chrome or Edge');
-			logs.error('pair: this browser has no WebHID — use Chrome or Edge');
+			this.say('this device has no WebHID access');
+			logs.error('pair: this device has no WebHID access');
 			return;
 		}
 		let picked: HIDDevice[];
@@ -1246,7 +1246,7 @@ class PairState {
 	 */
 	async cloneRead() {
 		if (!navigator.hid) {
-			logs.error('clone: this browser has no WebHID — use Chrome or Edge');
+			logs.error('clone: this device has no WebHID access');
 			return;
 		}
 		let picked: HIDDevice[];

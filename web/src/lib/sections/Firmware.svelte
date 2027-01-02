@@ -11,6 +11,7 @@
 	import ConfirmDialog, { type ConfirmSpec } from '$lib/components/ConfirmDialog.svelte';
 	import Panel from '$lib/components/Panel.svelte';
 	import InfoPopover from '$lib/components/InfoPopover.svelte';
+	import { isNative } from '$lib/native/platform';
 
 	const status = $derived(device.status);
 	// Panel updates need status protocol v15+. A dongle is always allowed: it
@@ -46,8 +47,7 @@
 			// An untagged image still flashes, but the puck it leaves cannot do
 			// panel updates -- the next one needs UF2 DFU and drag-and-drop.
 			if (!imagePanelUpdatable(image)) {
-				fwup.modal.detail =
-					'This image has no panel-update support — after it, the next update needs UF2 DFU and drag-and-drop.';
+				fwup.modal.detail = `This image has no panel-update support — after it, the next update needs UF2 DFU and ${isNative ? 'a computer' : 'drag-and-drop'}.`;
 			}
 			await fwup.run(device.usbTransport, image);
 			fwup.finish(true, 'Rebooting to apply. The panel reconnects itself once the puck returns.');
@@ -95,8 +95,13 @@
 			<p class="text-app-muted mt-1 text-xs">
 				This puck is running {status?.build.id || 'an unknown build'} (status v{status?.protocol ?? '?'}), which
 				predates panel updates (needs v15+), so updating from this page is disabled. One manual flash gets you back:
-				choose <strong>UF2 DFU</strong> in the Device menu, then drag a panel-update-capable .uf2 onto the UF2BOOT drive it
-				mounts. Every update after that happens right here.
+				choose <strong>UF2 DFU</strong> in the Device menu, then
+				{#if isNative}
+					from a computer copy a panel-update-capable .uf2 onto the UF2BOOT drive it mounts.
+				{:else}
+					drag a panel-update-capable .uf2 onto the UF2BOOT drive it mounts.
+				{/if}
+				Every update after that happens right here.
 			</p>
 		</div>
 	{/if}
@@ -112,10 +117,10 @@
 	<Panel title="Update from a local file" disabled={tooOld}>
 		{#snippet info()}
 			<InfoPopover title="Local file update">
-				The image is streamed over WebUSB into spare flash, verified <em>on the puck</em>, and applied on an automatic
-				reboot. Nothing is armed until it verifies — a failed or interrupted transfer leaves the running firmware
-				untouched, and even a power cut during the apply only leaves the puck in its UF2 bootloader for drag-and-drop
-				recovery.
+				The image is streamed over {isNative ? 'USB' : 'WebUSB'} into spare flash, verified <em>on the puck</em>, and
+				applied on an automatic reboot. Nothing is armed until it verifies — a failed or interrupted transfer leaves the
+				running firmware untouched, and even a power cut during the apply only leaves the puck in its UF2 bootloader for
+				{isNative ? 'UF2' : 'drag-and-drop'} recovery.
 			</InfoPopover>
 		{/snippet}
 
@@ -129,7 +134,8 @@
 				class="rounded-container border-app-line hover:border-primary-500 data-[dragging]:border-success-500 data-[dragging]:bg-success-500/10 w-full cursor-pointer border-2 border-dashed p-6 text-center transition-colors"
 			>
 				<div class="flex items-center justify-center gap-2 text-sm font-semibold">
-					<UploadIcon size={16} /> Drop a .uf2 file here — or click to browse
+					<UploadIcon size={16} />
+					{isNative ? 'Choose a .uf2 file' : 'Drop a .uf2 file here — or click to browse'}
 				</div>
 				<div class="text-app-muted mt-1 text-xs">
 					{selected ? `${selected.name} — ${Math.round(selected.image.length / 1024)} KiB` : 'no file selected'}
@@ -203,7 +209,9 @@
 							{#if updatable === false}
 								<span
 									class="bg-warning-100-900 text-warning-700-300 rounded-full px-2 py-0.5 text-[10px] font-semibold"
-									title="After this build, the next update needs UF2 DFU and drag-and-drop."
+									title="After this build, the next update needs UF2 DFU and {isNative
+										? 'a computer'
+										: 'drag-and-drop'}."
 								>
 									no panel updates
 								</span>

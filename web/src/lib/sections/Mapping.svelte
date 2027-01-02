@@ -104,7 +104,7 @@
 				<div class="text-app-muted text-[11px] font-semibold tracking-wider uppercase">Back paddles</div>
 				{#each BACK_LABELS as label, i (label)}
 					<label class="flex items-center gap-3">
-						<span class="w-44 shrink-0 text-sm">{label}</span>
+						<span class="w-28 shrink-0 text-sm sm:w-44">{label}</span>
 						<select
 							class="select flex-1 text-sm"
 							value={cfg.back[i]}
@@ -118,7 +118,7 @@
 				{/each}
 
 				<label class="flex items-center gap-3">
-					<span class="w-44 shrink-0 text-sm">QAM (3 dots)</span>
+					<span class="w-28 shrink-0 text-sm sm:w-44">QAM (3 dots)</span>
 					<select
 						class="select flex-1 text-sm"
 						value={cfg.qam}
@@ -139,7 +139,7 @@
 				{/each}
 
 				<label class="flex items-center gap-3">
-					<span class="w-44 shrink-0 text-sm">LED brightness</span>
+					<span class="w-28 shrink-0 text-sm sm:w-44">LED brightness</span>
 					<input
 						type="range"
 						min="0"
@@ -158,7 +158,7 @@
 				</div>
 				{#each PAD_STICK_LABELS as label, pad (label)}
 					<label class="flex items-center gap-3">
-						<span class="w-44 shrink-0 text-sm">{label}</span>
+						<span class="w-28 shrink-0 text-sm sm:w-44">{label}</span>
 						<select
 							class="select flex-1 text-sm"
 							value={cfg.padStick[pad]}

@@ -18,10 +18,10 @@
 	class:opacity-50={disabled}
 	class:pointer-events-none={disabled}
 >
-	<header class="mb-3 flex items-center gap-2">
+	<header class="mb-3 flex flex-wrap items-center gap-2">
 		<h2 class="text-app-muted text-xs font-semibold tracking-[0.08em] uppercase">{title}</h2>
 		{#if info}{@render info()}{/if}
-		{#if actions}<div class="ml-auto flex items-center gap-2">{@render actions()}</div>{/if}
+		{#if actions}<div class="ml-auto flex flex-wrap items-center gap-2">{@render actions()}</div>{/if}
 	</header>
 	{@render children()}
 </section>

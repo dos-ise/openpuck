@@ -6,6 +6,7 @@
 	import { diag } from '$lib/state/diag.svelte';
 	import InfoPopover from '$lib/components/InfoPopover.svelte';
 	import { saveTextFile } from '$lib/native/files';
+	import { isNative } from '$lib/native/platform';
 	import StreamPanel from './StreamPanel.svelte';
 
 	function download() {
@@ -36,9 +37,9 @@
 				The firmware logs everything from boot into a big RAM ring: Steam's writes (<code>ifN</code>), the frames we
 				transmit to the controller (<code>TX→ctlr</code>), and RF <code>LINK UP/DOWN</code> edges. For the reconnect
 				buzz: trigger it (it appears moments after the puck boots / the controller reconnects), then connect here and
-				click <b>Dump from boot</b> — the trigger is still in the ring. Dump streams the whole ring (oldest→newest) and
-				then keeps live-updating until you press Stop. <code>cmd</code> is the command/report byte, then the raw bytes.
-				(Only present in a logging build, <code>-DOPK_LOG=1</code>.)
+				{isNative ? 'tap' : 'click'} <b>Dump from boot</b> — the trigger is still in the ring. Dump streams the whole
+				ring (oldest→newest) and then keeps live-updating until you press Stop. <code>cmd</code> is the command/report
+				byte, then the raw bytes. (Only present in a logging build, <code>-DOPK_LOG=1</code>.)
 			</InfoPopover>
 		</span>
 		<button

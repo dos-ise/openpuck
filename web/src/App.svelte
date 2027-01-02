@@ -28,6 +28,7 @@
 	import { diag } from '$lib/state/diag.svelte';
 	import { sniffer } from '$lib/state/sniffer.svelte';
 	import { fwup } from '$lib/state/fwup.svelte';
+	import { isNative } from '$lib/native/platform';
 	import BluetoothIcon from '@lucide/svelte/icons/bluetooth';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 
@@ -129,10 +130,16 @@
 	{#if !supported}
 		<div class="flex flex-1 items-center justify-center p-8">
 			<div class="max-w-md text-center">
-				<h1 class="mb-2 text-lg font-semibold">This browser can't talk to the puck</h1>
+				<h1 class="mb-2 text-lg font-semibold">
+					{isNative ? "This device can't talk to the puck" : "This browser can't talk to the puck"}
+				</h1>
 				<p class="text-app-muted text-sm">
-					The panel needs WebUSB or Web Bluetooth, which are available in Chrome and Edge. Firefox and Safari implement
-					neither.
+					{#if isNative}
+						USB and Bluetooth access are unavailable in this build of the app.
+					{:else}
+						The panel needs WebUSB or Web Bluetooth, which are available in Chrome and Edge. Firefox and Safari
+						implement neither.
+					{/if}
 				</p>
 			</div>
 		</div>
@@ -190,8 +197,13 @@
 						<div class="flex flex-col items-center justify-center py-24 text-center">
 							<h1 class="mb-2 text-lg font-semibold">Connect your puck</h1>
 							<p class="text-app-muted mb-4 max-w-lg text-sm">
-								First connect uses the Chrome/Edge device picker; reconnects are automatic. If the picker is empty, quit
-								any app holding the device or replug.
+								{#if isNative}
+									Plug the puck in over USB and tap Connect; reconnects are automatic. If it does not appear, check the
+									cable or replug it.
+								{:else}
+									First connect uses the Chrome/Edge device picker; reconnects are automatic. If the picker is empty,
+									quit any app holding the device or replug.
+								{/if}
 							</p>
 							<div class="flex flex-wrap items-center justify-center gap-2">
 								{#if usbSupported}
@@ -217,12 +229,14 @@
 									until you enable <strong>Bluetooth access</strong> on the Overview page over USB once.
 								</p>
 							{/if}
-							<p class="text-app-muted mt-4 max-w-lg text-xs">
-								On Linux, a puck that stays "disconnected" after the picker is usually a udev permissions issue — see <a
-									class="text-primary-700-300 hover:underline"
-									href="./WEBUSB_LINUX.md">WEBUSB_LINUX.md</a
-								>.
-							</p>
+							{#if !isNative}
+								<p class="text-app-muted mt-4 max-w-lg text-xs">
+									On Linux, a puck that stays "disconnected" after the picker is usually a udev permissions issue — see <a
+										class="text-primary-700-300 hover:underline"
+										href="./WEBUSB_LINUX.md">WEBUSB_LINUX.md</a
+									>.
+								</p>
+							{/if}
 							{#if ui.section !== 'sniffer'}
 								<p class="text-app-muted mt-6 text-xs">
 									Using the RF sniffer instead? It's a separate board —
